@@ -13,6 +13,7 @@ import DnsIcon from '@mui/icons-material/Dns';
 import PaymentIcon from '@mui/icons-material/Payment';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import CalculateIcon from '@mui/icons-material/Calculate';
+import CardMembershipIcon from '@mui/icons-material/CardMembership';
 import { useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
@@ -129,6 +130,12 @@ const SettingsMenu = () => {
         <>
           <Divider />
           <List>
+            <MenuItem
+              title={t('adminClients')}
+              link="/admin/clients"
+              icon={<CardMembershipIcon />}
+              selected={location.pathname.startsWith('/admin/clients')}
+            />
             <MenuItem
               title={t('serverAnnouncement')}
               link="/settings/announcement"

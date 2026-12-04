@@ -14,6 +14,7 @@ import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
 import { useAttributePreference } from '../common/util/preferences';
 import DashboardKpi from './DashboardKpi';
+import SubscriptionBanner from '../admin/SubscriptionBanner';
 
 const MainMap = lazy(() => import('./MainMap'));
 
@@ -147,6 +148,7 @@ const MainPage = () => {
         </Suspense>
       )}
       <DashboardKpi />
+      <SubscriptionBanner />
       <div className={classes.sidebar}>
         <Paper elevation={3} className={classes.header}>
           <MainToolbar
