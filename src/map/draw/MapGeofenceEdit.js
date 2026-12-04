@@ -71,15 +71,26 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
     const handleRequestSave = (e) => {
       draw.changeMode('simple_select');
       const name = e.detail;
-      
+
       setTimeout(() => {
         const features = draw.getAll().features;
-        const newFeature = features.find(f => !Object.values(geofences).some(g => g.id === f.id));
-        
-        if (newFeature && newFeature.geometry && newFeature.geometry.type === 'Polygon' && newFeature.geometry.coordinates[0].length >= 4) {
-           document.dispatchEvent(new CustomEvent('geofenceDataReady', { detail: { id: newFeature.id, area: geometryToArea(newFeature.geometry), name } }));
+        const newFeature = features.find(
+          (f) => !Object.values(geofences).some((g) => g.id === f.id),
+        );
+
+        if (
+          newFeature &&
+          newFeature.geometry &&
+          newFeature.geometry.type === 'Polygon' &&
+          newFeature.geometry.coordinates[0].length >= 4
+        ) {
+          document.dispatchEvent(
+            new CustomEvent('geofenceDataReady', {
+              detail: { id: newFeature.id, area: geometryToArea(newFeature.geometry), name },
+            }),
+          );
         } else {
-           document.dispatchEvent(new CustomEvent('geofenceDataReady', { detail: null }));
+          document.dispatchEvent(new CustomEvent('geofenceDataReady', { detail: null }));
         }
       }, 100);
     };
@@ -87,7 +98,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
     const handleCancel = () => {
       draw.changeMode('simple_select');
       const features = draw.getAll().features;
-      const newFeature = features.find(f => !Object.values(geofences).some(g => g.id === f.id));
+      const newFeature = features.find((f) => !Object.values(geofences).some((g) => g.id === f.id));
       if (newFeature) {
         draw.delete(newFeature.id);
       }
@@ -111,7 +122,11 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   useEffect(() => {
     const listener = async (event) => {
       const feature = event.features[0];
-      document.dispatchEvent(new CustomEvent('geofenceDrawn', { detail: { id: feature.id, area: geometryToArea(feature.geometry) } }));
+      document.dispatchEvent(
+        new CustomEvent('geofenceDrawn', {
+          detail: { id: feature.id, area: geometryToArea(feature.geometry) },
+        }),
+      );
     };
 
     map.on('draw.create', listener);

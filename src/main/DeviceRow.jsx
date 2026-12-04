@@ -70,12 +70,16 @@ const DeviceRow = ({ devices, index, style }) => {
 
   const handleCommand = async (type) => {
     setAnchorEl(null);
-    if (window.confirm(`Tem certeza que deseja ${type === 'engineStop' ? 'BLOQUEAR' : 'DESBLOQUEAR'} o veículo?`)) {
+    if (
+      window.confirm(
+        `Tem certeza que deseja ${type === 'engineStop' ? 'BLOQUEAR' : 'DESBLOQUEAR'} o veículo?`,
+      )
+    ) {
       try {
         await fetch('/api/commands/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: item.id, type: type })
+          body: JSON.stringify({ deviceId: item.id, type: type }),
         });
       } catch (error) {
         console.error('Erro ao enviar comando', error);
@@ -106,7 +110,11 @@ const DeviceRow = ({ devices, index, style }) => {
   const renderBatteryIcon = () => {
     if (!position || !position.attributes.hasOwnProperty('batteryLevel')) return null;
     const level = position.attributes.batteryLevel;
-    return level > 20 ? <BatteryFullIcon fontSize="small" /> : <BatteryAlertIcon fontSize="small" />;
+    return level > 20 ? (
+      <BatteryFullIcon fontSize="small" />
+    ) : (
+      <BatteryAlertIcon fontSize="small" />
+    );
   };
 
   const getBatteryColor = () => {
@@ -130,7 +138,7 @@ const DeviceRow = ({ devices, index, style }) => {
           <Avatar className={classes.avatar}>
             <img className={classes.icon} src={mapIcons[mapIconKey(item.category)]} alt="" />
           </Avatar>
-          
+
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="subtitle1" fontWeight="bold" noWrap>
               {primaryValue}
@@ -141,12 +149,19 @@ const DeviceRow = ({ devices, index, style }) => {
           </Box>
 
           {position && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-end' }}>
+            <Box
+              sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-end' }}
+            >
               {position.attributes.hasOwnProperty('ignition') && (
                 <Chip
                   size="small"
                   variant="outlined"
-                  icon={<VpnKeyIcon fontSize="small" className={position.attributes.ignition ? classes.success : classes.neutral} />}
+                  icon={
+                    <VpnKeyIcon
+                      fontSize="small"
+                      className={position.attributes.ignition ? classes.success : classes.neutral}
+                    />
+                  }
                   label={position.attributes.ignition ? 'Ligado' : 'Desligado'}
                   color={position.attributes.ignition ? 'success' : 'default'}
                   sx={{ height: 24, fontSize: '0.7rem' }}
@@ -176,9 +191,21 @@ const DeviceRow = ({ devices, index, style }) => {
           )}
         </CardActionArea>
         <Collapse in={selectedDeviceId === item.id} timeout="auto" unmountOnExit>
-          <Box sx={{ display: 'flex', justifyContent: 'space-around', gap: 4, py: 3, px: 2, borderTop: '1px solid rgba(128,128,128,0.1)' }}>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-around',
+              gap: 4,
+              py: 3,
+              px: 2,
+              borderTop: '1px solid rgba(128,128,128,0.1)',
+            }}
+          >
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <IconButton color="primary" onClick={() => navigate(`/reports/combined?deviceId=${item.id}`)}>
+              <IconButton
+                color="primary"
+                onClick={() => navigate(`/reports/combined?deviceId=${item.id}`)}
+              >
                 <RouteIcon />
               </IconButton>
               <Typography variant="caption">Histórico</Typography>

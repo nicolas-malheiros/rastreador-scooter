@@ -22,7 +22,7 @@ const ReportsMenu = () => {
   const t = useTranslation();
   const location = useLocation();
 
-  const user = useSelector(state => state.session.user);
+  const user = useSelector((state) => state.session.user);
   const admin = useAdministrator();
   const readonly = useRestriction('readonly');
 
@@ -112,7 +112,7 @@ const ReportsMenu = () => {
             selected={location.pathname === '/reports/logs'}
           />
         )}
-        {(!readonly && user?.administrator) && (
+        {!readonly && user?.administrator && (
           <MenuItem
             title={t('reportScheduled')}
             link="/reports/scheduled"

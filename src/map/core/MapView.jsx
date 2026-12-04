@@ -151,10 +151,13 @@ const MapView = ({ children }) => {
       sx={{
         width: '100%',
         height: '100%',
-        filter: theme.palette.mode === 'dark' ? 'invert(90%) hue-rotate(200deg) brightness(85%) contrast(85%)' : 'none',
+        filter:
+          theme.palette.mode === 'dark'
+            ? 'invert(90%) hue-rotate(200deg) brightness(85%) contrast(85%)'
+            : 'none',
         '& .leaflet-marker-icon, & .maplibregl-marker': {
-          filter: theme.palette.mode === 'dark' ? 'invert(100%) hue-rotate(-200deg)' : 'none'
-        }
+          filter: theme.palette.mode === 'dark' ? 'invert(100%) hue-rotate(-200deg)' : 'none',
+        },
       }}
     >
       {mapReady && children}

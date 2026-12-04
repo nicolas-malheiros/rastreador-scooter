@@ -144,7 +144,7 @@ const BottomMenu = () => {
             value="reports"
           />
         )}
-        {(!readonly && user?.administrator) && (
+        {!readonly && user?.administrator && (
           <BottomNavigationAction
             label={t('settingsTitle')}
             icon={<SettingsIcon />}

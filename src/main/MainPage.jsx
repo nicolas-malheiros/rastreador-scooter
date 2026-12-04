@@ -45,7 +45,7 @@ const useStyles = makeStyles()((theme) => ({
     [theme.breakpoints.up('md')]: {
       borderRadius: 24,
       boxShadow: '0px 4px 20px rgba(0,0,0,0.2)',
-    }
+    },
   },
   footer: {
     pointerEvents: 'auto',
@@ -83,7 +83,7 @@ const useStyles = makeStyles()((theme) => ({
       borderRadius: 24,
       margin: theme.spacing(1.5),
       boxShadow: '0px 4px 20px rgba(0,0,0,0.2)',
-    }
+    },
   },
 }));
 
@@ -128,8 +128,11 @@ const MainPage = () => {
   useEffect(() => {
     const sniper = setInterval(() => {
       const elements = document.querySelectorAll('div, span, a, p');
-      elements.forEach(el => {
-        if (el.textContent && (el.textContent.includes('não comercial') || el.textContent.includes('non-commercial'))) {
+      elements.forEach((el) => {
+        if (
+          el.textContent &&
+          (el.textContent.includes('não comercial') || el.textContent.includes('non-commercial'))
+        ) {
           el.style.display = 'none';
         }
       });

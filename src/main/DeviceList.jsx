@@ -42,11 +42,7 @@ const DeviceList = ({ devices }) => {
   return (
     <Box sx={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', pb: 2 }}>
       {devices.map((device, index) => (
-        <DeviceRow 
-          key={device.id} 
-          index={index} 
-          devices={devices} 
-        />
+        <DeviceRow key={device.id} index={index} devices={devices} />
       ))}
     </Box>
   );

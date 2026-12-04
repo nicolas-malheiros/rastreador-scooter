@@ -69,11 +69,11 @@ const MainToolbar = ({
   const dispatch = useDispatch();
 
   const handleThemeToggle = async () => {
-    const currentTheme = user?.attributes?.darkMode ?? (theme.palette.mode === 'dark');
+    const currentTheme = user?.attributes?.darkMode ?? theme.palette.mode === 'dark';
     const newTheme = !currentTheme;
     const updatedUser = {
       ...user,
-      attributes: { ...user.attributes, darkMode: newTheme }
+      attributes: { ...user.attributes, darkMode: newTheme },
     };
     try {
       const response = await fetch(`/api/users/${user.id}`, {
@@ -114,7 +114,9 @@ const MainToolbar = ({
         onChange={(e) => setKeyword(e.target.value)}
         onFocus={() => setDevicesAnchorEl(toolbarRef.current)}
         onBlur={() => setDevicesAnchorEl(null)}
-        style={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9' }}
+        style={{
+          backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9',
+        }}
         endAdornment={
           <InputAdornment position="end">
             <IconButton size="small" edge="end" onClick={() => setFilterAnchorEl(inputRef.current)}>
@@ -240,7 +242,11 @@ const MainToolbar = ({
         </div>
       </Popover>
       {user?.administrator && (
-        <IconButton edge="end" onClick={() => navigate('/settings/device')} disabled={deviceReadonly}>
+        <IconButton
+          edge="end"
+          onClick={() => navigate('/settings/device')}
+          disabled={deviceReadonly}
+        >
           <Tooltip
             open={!deviceReadonly && devicesLoaded && Object.keys(devices).length === 0}
             title={t('deviceRegisterFirst')}

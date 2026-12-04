@@ -2,7 +2,18 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { useTheme } from '@mui/material/styles';
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow, Card, Typography, Box, useMediaQuery } from '@mui/material';
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Card,
+  Typography,
+  Box,
+  useMediaQuery,
+} from '@mui/material';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
 import RouteIcon from '@mui/icons-material/Route';
@@ -247,39 +258,74 @@ const TripReportPage = () => {
               loading={loading}
               formats={['xlsx']}
             >
-              {!isMobile && <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />}
+              {!isMobile && (
+                <ColumnSelect
+                  columns={columns}
+                  setColumns={setColumns}
+                  columnsArray={columnsArray}
+                />
+              )}
             </ReportFilter>
           </div>
           {isMobile ? (
             <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {!loading && items.map((item) => (
-                <Card 
-                  key={item.startPositionId} 
-                  sx={{ 
-                    p: 2, 
-                    borderRadius: 4, 
-                    bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'background.paper',
-                    boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 2px 8px rgba(0,0,0,0.05)',
-                    border: selectedItem === item ? `2px solid ${theme.palette.primary.main}` : '2px solid transparent'
-                  }}
-                  onClick={() => setSelectedItem(item)}
-                >
-                  <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1 }}>
-                    {devices[item.deviceId].name}
-                  </Typography>
-                  <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-                    Partida: {formatValue(item, 'startTime')} ➔ Chegada: {formatValue(item, 'endTime')}
-                  </Typography>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="body2" sx={{ fontWeight: 'bold', color: theme.palette.mode === 'dark' ? '#93c5fd' : '#2563eb' }}>
-                      Distância: {formatValue(item, 'distance')} | Máx: {formatValue(item, 'maxSpeed') || '-'}
+              {!loading &&
+                items.map((item) => (
+                  <Card
+                    key={item.startPositionId}
+                    sx={{
+                      p: 2,
+                      borderRadius: 4,
+                      bgcolor:
+                        theme.palette.mode === 'dark'
+                          ? 'rgba(255,255,255,0.05)'
+                          : 'background.paper',
+                      boxShadow:
+                        theme.palette.mode === 'dark' ? 'none' : '0 2px 8px rgba(0,0,0,0.05)',
+                      border:
+                        selectedItem === item
+                          ? `2px solid ${theme.palette.primary.main}`
+                          : '2px solid transparent',
+                    }}
+                    onClick={() => setSelectedItem(item)}
+                  >
+                    <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1 }}>
+                      {devices[item.deviceId].name}
                     </Typography>
-                    <IconButton size="small" color="primary" onClick={(e) => { e.stopPropagation(); navigateToReplay(item); }}>
-                      <RouteIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
-                </Card>
-              ))}
+                    <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
+                      Partida: {formatValue(item, 'startTime')} ➔ Chegada:{' '}
+                      {formatValue(item, 'endTime')}
+                    </Typography>
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 'bold',
+                          color: theme.palette.mode === 'dark' ? '#93c5fd' : '#2563eb',
+                        }}
+                      >
+                        Distância: {formatValue(item, 'distance')} | Máx:{' '}
+                        {formatValue(item, 'maxSpeed') || '-'}
+                      </Typography>
+                      <IconButton
+                        size="small"
+                        color="primary"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigateToReplay(item);
+                        }}
+                      >
+                        <RouteIcon fontSize="small" />
+                      </IconButton>
+                    </Box>
+                  </Card>
+                ))}
             </Box>
           ) : (
             <Table>

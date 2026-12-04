@@ -1,6 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { Divider, Typography, IconButton, Toolbar, Paper, Box, TextField, Button, Fab } from '@mui/material';
+import {
+  Divider,
+  Typography,
+  IconButton,
+  Toolbar,
+  Paper,
+  Box,
+  TextField,
+  Button,
+  Fab,
+} from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
 import { makeStyles } from 'tss-react/mui';
@@ -95,7 +105,8 @@ const GeofencesPage = () => {
 
   const handleCancel = () => {
     setDrawingMode(false);
-    if (newFeatureId) document.dispatchEvent(new CustomEvent('clearDraw', { detail: newFeatureId }));
+    if (newFeatureId)
+      document.dispatchEvent(new CustomEvent('clearDraw', { detail: newFeatureId }));
     document.dispatchEvent(new CustomEvent('cancelGeofenceDraw'));
     navigate('/geofences');
   };
@@ -104,7 +115,11 @@ const GeofencesPage = () => {
     const onGeofenceDataReady = async (e) => {
       const { area, id, name } = e.detail || {};
       if (!area) {
-        dispatch(errorsActions.push('Por favor, toque no mapa e feche a figura para desenhar a cerca primeiro.'));
+        dispatch(
+          errorsActions.push(
+            'Por favor, toque no mapa e feche a figura para desenhar a cerca primeiro.',
+          ),
+        );
         return;
       }
       const newItem = { name: name || t('sharedGeofence'), area };
@@ -194,31 +209,60 @@ const GeofencesPage = () => {
           {drawingMode && (
             <>
               <Box sx={{ position: 'absolute', top: 16, left: 16, right: 16, zIndex: 1000 }}>
-                <Paper sx={{ p: 2, borderRadius: 4, display: 'flex', flexDirection: 'column', gap: 1, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
-                  <TextField 
-                    fullWidth 
-                    variant="outlined" 
-                    label="Nome da Zona de Segurança" 
+                <Paper
+                  sx={{
+                    p: 2,
+                    borderRadius: 4,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1,
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                  }}
+                >
+                  <TextField
+                    fullWidth
+                    variant="outlined"
+                    label="Nome da Zona de Segurança"
                     value={newGeofenceName}
                     onChange={(e) => setNewGeofenceName(e.target.value)}
                   />
-                  <Typography variant="caption" color="textSecondary" align="center" fontWeight="bold">
+                  <Typography
+                    variant="caption"
+                    color="textSecondary"
+                    align="center"
+                    fontWeight="bold"
+                  >
                     Toque no mapa para desenhar os limites da sua cerca.
                   </Typography>
                 </Paper>
               </Box>
-              <Box sx={{ position: 'absolute', bottom: 32, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', gap: 2 }}>
-                <Fab 
-                  variant="extended" 
-                  color="error" 
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: 32,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 1000,
+                  display: 'flex',
+                  gap: 2,
+                }}
+              >
+                <Fab
+                  variant="extended"
+                  color="error"
                   onClick={handleCancel}
-                  sx={{ px: 4, fontWeight: 'bold', bgcolor: 'background.paper', color: 'error.main' }}
+                  sx={{
+                    px: 4,
+                    fontWeight: 'bold',
+                    bgcolor: 'background.paper',
+                    color: 'error.main',
+                  }}
                 >
                   Cancelar
                 </Fab>
-                <Fab 
-                  variant="extended" 
-                  color="primary" 
+                <Fab
+                  variant="extended"
+                  color="primary"
                   onClick={handleSaveGeofence}
                   sx={{ px: 4, fontWeight: 'bold' }}
                 >

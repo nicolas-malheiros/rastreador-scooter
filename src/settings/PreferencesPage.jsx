@@ -77,7 +77,9 @@ const PreferencesPage = () => {
     dayjs().add(1, 'week').locale('en').format('YYYY-MM-DD'),
   );
 
-  const [pushStatus, setPushStatus] = useState('Notification' in window ? Notification.permission : 'unsupported');
+  const [pushStatus, setPushStatus] = useState(
+    'Notification' in window ? Notification.permission : 'unsupported',
+  );
 
   const handleEnableNotifications = async () => {
     if (!('Notification' in window)) {
@@ -146,7 +148,12 @@ const PreferencesPage = () => {
                 variant="contained"
                 startIcon={<WhatsAppIcon />}
                 onClick={() => window.open('https://wa.me/5547988956417', '_blank')}
-                sx={{ bgcolor: '#25D366', '&:hover': { bgcolor: '#1ebe5d' }, color: 'white', fontWeight: 'bold' }}
+                sx={{
+                  bgcolor: '#25D366',
+                  '&:hover': { bgcolor: '#1ebe5d' },
+                  color: 'white',
+                  fontWeight: 'bold',
+                }}
               >
                 Atendimento via WhatsApp
               </Button>
