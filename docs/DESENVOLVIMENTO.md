@@ -12,6 +12,84 @@ flowchart LR
     T --> DB[("H2<br/>docker/data")]
 ```
 
+## Passo a passo rápido no Windows (Docker Desktop)
+
+Todos os comandos são no **PowerShell**, na pasta raiz do repositório. As seções seguintes
+detalham cada passo.
+
+1. **Docker Desktop no ar.** Instale o [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+   (backend WSL 2), abra o programa e espere aparecer **Engine running**. Confira:
+
+   ```powershell
+   docker version
+   ```
+
+2. **Subir o Traccar local** (porta 8082 para web/API, 5055 para o OsmAnd):
+
+   ```powershell
+   docker compose -f docker/docker-compose.dev.yml up -d
+   ```
+
+   Espere uns 30 segundos e confira se o container está `Up`:
+
+   ```powershell
+   docker ps --filter name=malveon_traccar_dev
+   ```
+
+   Abrir <http://localhost:8082> no navegador deve mostrar a tela de login do Traccar.
+
+3. **Apontar o front para o Traccar local.** Se ainda não existe `.env.local`, crie a partir do exemplo:
+
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+
+   Se já existe (por exemplo, apontando para a produção), troque só a linha do `TRACCAR_URL`:
+
+   ```powershell
+   (Get-Content .env.local) -replace '^TRACCAR_URL=.*', 'TRACCAR_URL=http://localhost:8082' | Set-Content .env.local
+   ```
+
+   Confira se o arquivo tem `TRACCAR_URL=http://localhost:8082`:
+
+   ```powershell
+   Get-Content .env.local
+   ```
+
+4. **Reiniciar o `npm run dev`.** O Vite só lê o `.env.local` na hora em que sobe. No terminal onde
+   ele está rodando, aperte `Ctrl+C` e rode de novo:
+
+   ```powershell
+   npm run dev
+   ```
+
+   No navegador, abra o endereço que o Vite mostrar (padrão `http://localhost:3000`) e recarregue
+   com `Ctrl+Shift+R`, para o service worker do PWA não mostrar a versão em cache. Se aparecer
+   logado com uma sessão antiga, saia: o Traccar local tem banco próprio e vazio.
+
+5. **Criar o primeiro admin.** Na tela de login, clique em **Registrar** e crie uma conta de teste
+   (ex.: `admin@local.test`). O primeiro usuário de um Traccar novo vira administrador. Não use a
+   sua senha de produção.
+
+6. **Simular a scooter (OsmAnd na 5055).** Em **Configurações → Dispositivos → +**, cadastre
+   "Scooter teste" com identificador `123` (fictício; nunca use o IMEI real). Depois mande uma posição:
+
+   ```powershell
+   curl.exe "http://localhost:5055/?id=123&lat=-23.55052&lon=-46.63331&speed=0&ignition=true"
+   ```
+
+   A scooter aparece no mapa. Para vê-la andando, use o loop da seção
+   [Um trajeto](#um-trajeto-para-testar-mapa-kpis-e-relatórios).
+
+7. **Conferir que não é a produção:** a lista de dispositivos deve ter **só** os de teste. Se
+   aparecerem veículos reais, o `.env.local` não foi lido: repita os passos 3 e 4.
+
+Para parar o Traccar local (o banco em `docker/data/` é mantido):
+
+```powershell
+docker compose -f docker/docker-compose.dev.yml stop
+```
+
 ## Pré-requisitos
 
 - Node.js 22+ (o CI usa Node 22)

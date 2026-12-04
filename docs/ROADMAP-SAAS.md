@@ -8,10 +8,23 @@ atuais de cada fornecedor antes de fixar preços.
 > Este não é um aconselhamento jurídico ou contábil. Para contrato, LGPD e impostos, valide com
 > advogado e contador. O custo é pequeno perto do risco.
 
-## Fase 0: base segura (antes de qualquer cliente)
+## Visão geral das etapas
 
-- [ ] Concluir o checklist de [SEGURANCA.md](SEGURANCA.md): tunnel/HTTPS ponta a ponta, 8082 fechada,
-      2FA no admin, backup fora da VM, **PostgreSQL no lugar do H2**.
+```mermaid
+flowchart LR
+    F0["Fase 0<br/>base segura<br/>(H2, uso próprio)"] --> F1["Fases 1–4<br/>contas, cobrança,<br/>jurídico, suporte<br/>(testes no H2)"]
+    F1 --> GATE{{"MARCO<br/>PostgreSQL +<br/>backup fora da VM"}}
+    GATE --> VENDA["1º cliente<br/>pagante"]
+    VENDA --> F5["Fase 5<br/>crescimento"]
+```
+
+## Fase 0: base segura (agora, ainda com H2)
+
+- [ ] Itens 1 a 5 de [SEGURANCA.md](SEGURANCA.md): Cloudflare Tunnel (ou Full strict), 8082 fechada
+      para a internet (o IP atual é mantido; só 5023/5055 abertas para o rastreador), 2FA no admin,
+      backup diário do H2 com `scripts/backup-db.sh`, atualizações.
+- [ ] O banco **continua H2** nesta fase (testes e uso próprio). A troca para PostgreSQL é o
+      [marco obrigatório](#marco-obrigatório-antes-do-primeiro-cliente-pagante) antes de vender.
 - [ ] Ambiente de testes separado (o [Traccar local](DESENVOLVIMENTO.md) já resolve para desenvolvimento).
 - [ ] Monitoramento simples: UptimeRobot / Better Stack (grátis) checando o site e a porta 5023,
       com alerta no celular.
@@ -69,7 +82,7 @@ Requisitos do microserviço (`malveon-billing`, Node ou Python, ~200 linhas):
    ou subdomínio próprio (ex.: `billing.SEU_DOMINIO/webhooks/asaas`).
 2. **Autenticar todo webhook** (token do Asaas no header ou HMAC do Mercado Pago). Requisição sem
    assinatura válida → 401, sem tocar no Traccar.
-3. **Idempotência:** salvar o id de cada evento processado (tabela no Postgres); o gateway reenvia
+3. **Idempotência:** salvar o id de cada evento processado (tabela no Postgres após o marco; SQLite basta nos testes); o gateway reenvia
    eventos.
 4. **Mapeamento cliente ↔ usuário Traccar:** guardar o `customerId` do gateway em
    `user.attributes.billingCustomerId` (ou numa tabela própria).
@@ -90,7 +103,7 @@ Requisitos do microserviço (`malveon-billing`, Node ou Python, ~200 linhas):
 1. Cliente assina (link de pagamento ou página de vendas) → gateway cria o customer.
 2. Primeiro pagamento confirmado → microserviço cria o usuário no Traccar (ou o admin cria pelo
    front `src/admin/`), com `deviceLimit` do plano, e envia e-mail com o link de primeiro acesso.
-3. Rastreador é configurado (APN do chip M2M, servidor `gps.SEU_DOMINIO:5023`) e vinculado ao
+3. Rastreador é configurado (APN do chip M2M, servidor `SEU_IP:5023`, o mesmo IP fixo da VM) e vinculado ao
    cliente pelo IMEI, antes do envio.
 
 ## Fase 3: jurídico e LGPD
@@ -136,6 +149,24 @@ gera multa, processo e perda de confiança.
       perceba.
 - [ ] Painel interno: clientes ativos, inadimplentes, dispositivos offline (o front `src/admin/` é o
       começo).
+
+## Marco obrigatório antes do primeiro cliente pagante
+
+> **Gate:** as fases 1 a 4 podem ser construídas e testadas com o H2. Mas **nenhum cliente pagante
+> entra** antes de todos os itens abaixo estarem concluídos. Detalhes técnicos no
+> [item 6 do SEGURANCA.md](SEGURANCA.md#6-marco-obrigatório-antes-de-clientes-pagantes-postgresql--backup-fora-da-vm).
+
+- [ ] **Banco migrado de H2 para PostgreSQL** em produção (modelo em
+      `docker/docker-compose.prod.example.yml`), com dispositivos recriados pelo mesmo IMEI.
+- [ ] **Backup diário automático fora da VM** (R2/B2 via `rclone`), com rotação.
+- [ ] **Restauração completa testada** a partir do backup externo, no Traccar local.
+- [ ] Itens 1 a 3 do [SEGURANCA.md](SEGURANCA.md) concluídos (tunnel/HTTPS, 8082 fechada, admin com 2FA).
+- [ ] Termos de Uso, Política de Privacidade e contrato publicados (Fase 3).
+- [ ] Fluxo de cobrança testado no sandbox do gateway, inclusive bloqueio e reativação (Fase 2).
+
+Por que um gate e não "quando der": com H2 e backup só na VM, um único problema de disco ou de conta
+na Oracle apaga o histórico de todos os clientes. Com uso próprio, o prejuízo é só seu; com clientes
+pagantes, vira quebra de contrato e incidente de LGPD.
 
 ## Custos por cliente (modelo para preencher)
 
