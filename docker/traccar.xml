@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8'?>
+
+<!DOCTYPE properties SYSTEM 'http://java.sun.com/dtd/properties.dtd'>
+
+<!--
+  Configuracao MINIMA do Traccar para desenvolvimento local (docker/docker-compose.dev.yml).
+  Referencia de todas as chaves: https://www.traccar.org/configuration-file/
+  Nao use este arquivo em producao sem revisar docs/SEGURANCA.md.
+-->
+
+<properties>
+
+    <!-- Banco H2 embutido, gravado em /opt/traccar/data (montado em docker/data) -->
+    <entry key='database.driver'>org.h2.Driver</entry>
+    <entry key='database.url'>jdbc:h2:./data/database</entry>
+    <entry key='database.user'>sa</entry>
+    <entry key='database.password'></entry>
+
+    <!-- Interface web / API -->
+    <entry key='web.port'>8082</entry>
+
+    <!-- Logs no stdout, para aparecerem em `docker compose logs` -->
+    <entry key='logger.console'>true</entry>
+
+    <!-- Sobe apenas os protocolos que usamos (OsmAnd = 5055, GT06 = 5023) -->
+    <entry key='protocols.enable'>osmand,gt06</entry>
+
+    <!-- Em dev, cria automaticamente dispositivos desconhecidos que enviarem posicao.
+         Facilita simular com curl (?id=qualquer-coisa). NUNCA ligue isso em producao. -->
+    <entry key='database.registerUnknown'>true</entry>
+
+</properties>

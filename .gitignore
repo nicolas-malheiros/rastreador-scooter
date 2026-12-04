@@ -19,3 +19,14 @@ node_modules
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Malveon: dados locais do Traccar de desenvolvimento
+/docker/data
+/docker/logs
+/docker/.env
+# Malveon: artefatos do scripts/deploy.ps1
+/build.tar.gz
+# Malveon: segredos locais
+.env.prod
+*.pem
+*.key

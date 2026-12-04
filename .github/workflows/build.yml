@@ -1,19 +1,35 @@
-name: Build Project
+name: Build
 
 on:
   push:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
-    - uses: actions/setup-node@v6
-      with:
-        cache: npm
-        cache-dependency-path: package-lock.json
-    - run: npm ci
-    - run: npm run build
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Upload build/
+        uses: actions/upload-artifact@v7
+        with:
+          name: malveon-web-build
+          path: build/
+          if-no-files-found: error
+          retention-days: 14
