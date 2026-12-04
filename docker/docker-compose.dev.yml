@@ -1,0 +1,27 @@
+# Traccar LOCAL para desenvolvimento do front-end Malveon.
+# Nada aqui aponta para a producao. Veja docs/DESENVOLVIMENTO.md.
+#
+#   docker compose -f docker/docker-compose.dev.yml up -d
+#   docker compose -f docker/docker-compose.dev.yml logs -f traccar
+#   docker compose -f docker/docker-compose.dev.yml down        # para (mantem o banco)
+#
+# O banco H2 fica em docker/data/ (ignorado pelo git). Apague a pasta para zerar tudo.
+
+name: malveon-dev
+
+services:
+  traccar:
+    image: traccar/traccar:6
+    container_name: malveon_traccar_dev
+    restart: unless-stopped
+    ports:
+      # Interface web + API REST + WebSocket (o Vite faz proxy para ca)
+      - "127.0.0.1:8082:8082"
+      # Protocolo OsmAnd (HTTP) - usado para simular posicoes com curl
+      - "127.0.0.1:5055:5055"
+      # Protocolo GT06 (rastreador 4G real). Descomente se quiser testar um aparelho na rede local.
+      # - "5023:5023"
+    volumes:
+      - ./traccar.xml:/opt/traccar/conf/traccar.xml:ro
+      - ./data:/opt/traccar/data
+      - ./logs:/opt/traccar/logs

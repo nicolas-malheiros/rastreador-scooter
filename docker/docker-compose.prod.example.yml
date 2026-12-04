@@ -1,0 +1,74 @@
+# EXEMPLO de docker-compose de PRODUCAO para a Malveon (Traccar + PostgreSQL + Cloudflare Tunnel).
+# Nao e usado automaticamente. Leia docs/SEGURANCA.md antes de aplicar no servidor.
+#
+# Como usar (no servidor, na pasta ~/rastreador-scooter):
+#   1. Copie este arquivo como docker-compose.yml (guarde o antigo!).
+#   2. Crie um arquivo .env ao lado (NUNCA versionado) com:
+#        POSTGRES_PASSWORD=<senha longa e aleatoria>     # ex.: openssl rand -base64 32
+#        CLOUDFLARE_TUNNEL_TOKEN=<token do tunnel>        # Zero Trust > Networks > Tunnels
+#   3. docker compose up -d && docker compose logs -f
+#
+# Diferencas para o setup atual:
+#   - Banco PostgreSQL em vez de H2 (mais robusto, backup online com pg_dump).
+#   - A porta 8082 NAO e publicada na internet: o cloudflared conecta de dentro para fora
+#     na Cloudflare, entao nao ha porta web aberta na VM. Apenas 5023/5055 ficam abertas.
+#   - Se preferir Caddy/Nginx em vez de Tunnel, troque o servico cloudflared pelo proxy e
+#     publique so a 443 (veja docs/SEGURANCA.md).
+
+name: malveon
+
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: malveon_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: traccar
+      POSTGRES_USER: traccar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U traccar -d traccar"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Sem "ports": o Postgres so e acessivel pela rede interna do Docker.
+
+  traccar:
+    image: traccar/traccar:6
+    container_name: traccar_server
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      CONFIG_USE_ENVIRONMENT_VARIABLES: "true"
+      DATABASE_DRIVER: org.postgresql.Driver
+      DATABASE_URL: jdbc:postgresql://database:5432/traccar
+      DATABASE_USER: traccar
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+      LOGGER_CONSOLE: "true"
+      # Origem permitida para CORS (troque pelo seu dominio)
+      WEB_ORIGIN: https://SEU_DOMINIO
+    ports:
+      # Web/API: so na interface local. Quem publica para fora e o cloudflared (ou o Caddy).
+      # Atencao: portas publicadas pelo Docker IGNORAM o ufw/iptables INPUT. Por isso o 127.0.0.1.
+      - "127.0.0.1:8082:8082"
+      # Rastreadores (precisam ficar abertas para a internet)
+      - "5023:5023"   # GT06 (rastreador 4G)
+      - "5055:5055"   # OsmAnd (app de celular / testes)
+    volumes:
+      - ./modern:/opt/traccar/web
+      - ./logs:/opt/traccar/logs
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: malveon_cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?defina CLOUDFLARE_TUNNEL_TOKEN no arquivo .env}
+    depends_on:
+      - traccar
+    # No painel do Tunnel, configure o "Public Hostname":  SEU_DOMINIO -> http://traccar:8082

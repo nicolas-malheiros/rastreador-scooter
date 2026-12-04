@@ -1,8 +1,22 @@
+# Atualizacoes de dependencias da Malveon (semanal e agrupada, para nao virar ruido).
+# O upstream do Traccar roda diario; aqui as atualizacoes precisam ser testadas contra a
+# customizacao (tema, KPIs, admin), entao preferimos poucos PRs agrupados.
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "daily"
-    ignore:
-      - dependency-name: "mapbox-gl"
+      interval: "weekly"
+      day: "monday"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    groups:
+      minor-e-patch:
+        update-types: ["minor", "patch"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      actions:
+        patterns: ["*"]
