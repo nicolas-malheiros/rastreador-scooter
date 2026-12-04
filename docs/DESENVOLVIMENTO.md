@@ -237,6 +237,16 @@ o Traccar marca o dispositivo como offline após o timeout de status
 
 Basta trocar o `id` (`?id=124`, `?id=125`, ...). Use sempre identificadores fictícios.
 
+## Atalho: popular tudo de uma vez
+
+Com o Traccar local no ar, `scripts/seed-dev.ps1` cria o admin de teste, a scooter simulada com 3 posições e três clientes (assinatura ativa, vencendo e vencida) para testar o painel **Clientes & Assinaturas**:
+
+```powershell
+.scriptsseed-dev.ps1
+# se a 8082/5055 já estiverem ocupadas (veja docker/.env):
+.scriptsseed-dev.ps1 -Port 8083 -OsmAndPort 5056
+```
+
 ## 5. Lint e build (o mesmo que o CI roda)
 
 ```powershell

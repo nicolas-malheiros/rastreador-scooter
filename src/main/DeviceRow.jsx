@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
 import {
@@ -9,8 +8,6 @@ import {
   Chip,
   Collapse,
   IconButton,
-  Menu,
-  MenuItem,
   Typography,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
@@ -19,17 +16,15 @@ import BatteryAlertIcon from '@mui/icons-material/BatteryAlert';
 import ReportProblemIcon from '@mui/icons-material/ReportProblem';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 import RouteIcon from '@mui/icons-material/Route';
-import LockIcon from '@mui/icons-material/Lock';
 import PlaceIcon from '@mui/icons-material/Place';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { devicesActions, errorsActions } from '../store';
+import { devicesActions } from '../store';
 import { formatStatus, getStatusColor } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { mapIconKey, mapIcons } from '../map/core/preloadImages';
 import { useAdministrator } from '../common/util/permissions';
 import { useAttributePreference } from '../common/util/preferences';
-import fetchOrThrow from '../common/util/fetchOrThrow';
 
 dayjs.extend(relativeTime);
 
@@ -61,30 +56,21 @@ const useStyles = makeStyles()((theme) => ({
   neutral: { color: theme.palette.neutral.main },
 }));
 
+// Energia externa cortada: GT06 envia 'charge' (false = sem alimentação externa);
+// outros protocolos enviam 'power' em volts.
+const isPowerCut = (position) => {
+  const { charge, power } = position.attributes;
+  if (charge === false) {
+    return true;
+  }
+  return power !== undefined && power !== null && Number(power) < 1;
+};
+
 const DeviceRow = ({ devices, index }) => {
   const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
   const navigate = useNavigate();
-
-  const [anchorEl, setAnchorEl] = useState(null);
-
-  const handleCommand = async (type) => {
-    setAnchorEl(null);
-    const confirmKey =
-      type === 'engineStop' ? 'deviceEngineBlockConfirm' : 'deviceEngineUnblockConfirm';
-    if (window.confirm(t(confirmKey))) {
-      try {
-        await fetchOrThrow('/api/commands/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: item.id, type }),
-        });
-      } catch (error) {
-        dispatch(errorsActions.push(error.message));
-      }
-    }
-  };
 
   const admin = useAdministrator();
   const selectedDeviceId = useSelector((state) => state.devices.selectedId);
@@ -176,7 +162,7 @@ const DeviceRow = ({ devices, index }) => {
                   sx={{ height: 24, fontSize: '0.7rem' }}
                 />
               )}
-              {!position.attributes.power && position.attributes.hasOwnProperty('batteryLevel') && (
+              {isPowerCut(position) && (
                 <Chip
                   size="small"
                   variant="filled"
@@ -210,26 +196,12 @@ const DeviceRow = ({ devices, index }) => {
               <Typography variant="caption">{t('deviceActionHistory')}</Typography>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <IconButton color="error" onClick={(e) => setAnchorEl(e.currentTarget)}>
-                <LockIcon />
-              </IconButton>
-              <Typography variant="caption">{t('deviceActionBlock')}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <IconButton color="primary" onClick={() => navigate('/geofences')}>
                 <PlaceIcon />
               </IconButton>
               <Typography variant="caption">{t('sharedGeofences')}</Typography>
             </Box>
           </Box>
-          <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
-            <MenuItem onClick={() => handleCommand('engineStop')} sx={{ color: 'error.main' }}>
-              {t('deviceEngineBlock')}
-            </MenuItem>
-            <MenuItem onClick={() => handleCommand('engineResume')} sx={{ color: 'success.main' }}>
-              {t('deviceEngineUnblock')}
-            </MenuItem>
-          </Menu>
         </Collapse>
       </Card>
       <style>{`
