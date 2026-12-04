@@ -1,0 +1,8 @@
+{
+  "uxStatusMoving": "Em movimento",
+  "uxStatusStopped": "Parada",
+  "uxStatusOffline": "Sem sinal",
+  "uxStatusNoData": "Aguardando primeiro sinal",
+  "uxUnderConstructionTitle": "Em construção",
+  "uxUnderConstructionText": "Esta tela está sendo preparada para a nova versão da Malveon."
+}

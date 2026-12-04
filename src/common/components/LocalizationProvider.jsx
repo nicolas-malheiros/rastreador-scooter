@@ -4,13 +4,33 @@ import dayjs from 'dayjs';
 import usePersistedState from '../util/usePersistedState';
 import Loader from './Loader';
 
-import en from '../../resources/l10n/en.json';
+import enBase from '../../resources/l10n/en.json';
 import 'dayjs/locale/en';
 
 const localeLoaders = import.meta.glob([
   '../../resources/l10n/*.json',
   '!../../resources/l10n/en.json',
 ]);
+
+// Overlay da Malveon 2.0: src/resources/l10n/malveon/<cargo>/<lang>.json, mesclado POR CIMA da
+// base (serve para chaves novas e para corrigir textos antigos). Arquivos pequenos: carga eager.
+const overlayModules = import.meta.glob('../../resources/l10n/malveon/*/*.json', {
+  eager: true,
+  import: 'default',
+});
+
+const overlays = {};
+Object.keys(overlayModules)
+  .sort()
+  .forEach((path) => {
+    const language = path.substring(path.lastIndexOf('/') + 1, path.length - '.json'.length);
+    overlays[language] = { ...overlays[language], ...overlayModules[path] };
+  });
+
+const withOverlay = (language, data) =>
+  overlays[language] ? { ...data, ...overlays[language] } : data;
+
+const en = withOverlay('en', enBase);
 
 const dayjsLoaders = {
   af: () => import('dayjs/locale/af.js'),
@@ -140,7 +160,7 @@ const loadLocale = (language) => {
     cache.set(
       language,
       Promise.all([dataLoader(), dayjsLoader()]).then(([dataMod, dayjsMod]) => ({
-        data: dataMod.default,
+        data: withOverlay(language, dataMod.default),
         dayjsName: dayjsMod.default.name,
       })),
     );

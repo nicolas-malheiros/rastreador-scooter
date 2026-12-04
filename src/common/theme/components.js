@@ -1,4 +1,16 @@
+import tokens from './tokens';
+
 export default {
+  MuiTab: {
+    styleOverrides: {
+      root: { textTransform: 'none' },
+    },
+  },
+  MuiToggleButton: {
+    styleOverrides: {
+      root: { textTransform: 'none' },
+    },
+  },
   MuiUseMediaQuery: {
     defaultProps: {
       noSsr: true,
@@ -13,6 +25,10 @@ export default {
   },
   MuiButton: {
     styleOverrides: {
+      root: {
+        textTransform: 'none',
+        borderRadius: tokens.radius.control,
+      },
       sizeMedium: {
         height: '40px',
       },

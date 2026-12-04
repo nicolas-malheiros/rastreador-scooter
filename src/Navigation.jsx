@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes, useSearchParams } from 'react-router-dom';
+import { Outlet, Route, Routes, useSearchParams } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import MainPage from './main/MainPage';
 import App from './App';
@@ -9,6 +9,7 @@ import { devicesActions } from './store';
 import { generateLoginToken } from './common/components/NativeInterface';
 import { useLocalization } from './common/components/LocalizationProvider';
 import fetchOrThrow from './common/util/fetchOrThrow';
+import AdminRoute from './admin/AdminRoute';
 
 const CombinedReportPage = lazy(() => import('./reports/CombinedReportPage'));
 const PositionsReportPage = lazy(() => import('./reports/PositionsReportPage'));
@@ -65,6 +66,16 @@ const AuditPage = lazy(() => import('./reports/AuditPage'));
 const ClientsPage = lazy(() => import('./admin/ClientsPage'));
 const ClientPage = lazy(() => import('./admin/ClientPage'));
 const NewClientWizard = lazy(() => import('./admin/NewClientWizard'));
+const HistoryPage = lazy(() => import('./history/HistoryPage'));
+const AlertsPage = lazy(() => import('./alerts/AlertsPage'));
+const AccountPage = lazy(() => import('./account/AccountPage'));
+const AdminHome = lazy(() => import('./admin/AdminHome'));
+
+const adminOutlet = (
+  <AdminRoute>
+    <Outlet />
+  </AdminRoute>
+);
 
 const Navigation = () => {
   const dispatch = useDispatch();
@@ -139,8 +150,11 @@ const Navigation = () => {
           <Route path="geofences" element={<GeofencesPage />} />
           <Route path="emulator" element={<EmulatorPage />} />
           <Route path="stream" element={<StreamPage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="alerts" element={<AlertsPage />} />
+          <Route path="account" element={<AccountPage />} />
 
-          <Route path="settings">
+          <Route path="settings" element={adminOutlet}>
             <Route path=":type/:id/share" element={<SharePage />} />
             <Route path="accumulators/:deviceId" element={<AccumulatorsPage />} />
             <Route path="announcement" element={<AnnouncementPage />} />
@@ -182,7 +196,7 @@ const Navigation = () => {
             <Route path="user" element={<UserPage />} />
           </Route>
 
-          <Route path="reports">
+          <Route path="reports" element={adminOutlet}>
             <Route path="combined" element={<CombinedReportPage />} />
             <Route path="chart" element={<ChartReportPage />} />
             <Route path="events" element={<EventReportPage />} />
@@ -197,7 +211,8 @@ const Navigation = () => {
             <Route path="logs" element={<LogsPage />} />
           </Route>
 
-          <Route path="admin">
+          <Route path="admin" element={adminOutlet}>
+            <Route index element={<AdminHome />} />
             <Route path="clients" element={<ClientsPage />} />
             <Route path="clients/new" element={<NewClientWizard />} />
             <Route path="clients/:id" element={<ClientPage />} />

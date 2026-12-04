@@ -1,15 +1,16 @@
 import { grey, green } from '@mui/material/colors';
+import tokens from './tokens';
 
 const validatedColor = (color) => (/^#([0-9A-Fa-f]{3}){1,2}$/.test(color) ? color : null);
 
 export default (server, darkMode) => ({
   mode: darkMode ? 'dark' : 'light',
   background: {
-    default: darkMode ? '#0f1115' : '#f3f4f6',
-    paper: darkMode ? '#14171c' : '#ffffff',
+    default: darkMode ? tokens.surfaces.dark.background : tokens.surfaces.light.background,
+    paper: darkMode ? tokens.surfaces.dark.paper : tokens.surfaces.light.paper,
   },
   primary: {
-    main: validatedColor(server?.attributes?.colorPrimary) || '#10b981',
+    main: validatedColor(server?.attributes?.colorPrimary) || tokens.brand.main,
   },
   secondary: {
     main:
