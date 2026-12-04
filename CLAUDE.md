@@ -3,11 +3,22 @@
 Fork do Traccar Web (React + Vite + MUI + MapLibre), servido como PWA pelo Traccar em produção.
 Veja `README.md` e `docs/` para arquitetura, deploy e segurança.
 
+## Git (regras obrigatórias)
+
+- **NUNCA dê `git push`** (nem de branch, nem de tag) sem o dono aprovar explicitamente naquele
+  momento, depois de testar. Tudo fica só local até lá. Isso vale também para agentes.
+- Na versão 2.0, toda mensagem de commit começa com `2.0:`
+  (ex.: `2.0: novo layout do mapa estilo Life360`), para facilitar a identificação e o rollback.
+- Ponto de rollback: a tag local `v1.0` marca o estado antes da 2.0
+  (`git switch -c rollback v1.0` ou `git reset --hard v1.0`, só com aprovação do dono).
+- Worktrees de agentes da 2.0: `git worktree add .claude/worktrees/<cargo> -b 2.0-<cargo> master`.
+
 ## Agentes, sessões e worktrees
 
 - Sempre que disparar sub-agentes, sessões paralelas ou worktrees, dê **obrigatoriamente** a cada
   um um nome curto de **cargo**, que caiba no balão do Pixel Agents: `dev-front`, `dev-mobile`,
-  `dev-back`, `devops`, `testador`, `arquiteto` (se houver dois do mesmo cargo: `dev-front-2`).
+  `dev-back`, `dev-ux`, `devops`, `testador`, `tech-lead`, `arquiteto` (se houver dois do mesmo
+  cargo: `dev-front-2`).
 - Use exatamente esse nome nos três lugares: **pasta da worktree**, **branch** e **título da sessão**
   (e no `name` do agente). O Pixel Agents mostra o nome da **pasta**, não o título da sessão, então
   nada de hashes ou sufixos aleatórios no nome da pasta.
@@ -16,7 +27,7 @@ Veja `README.md` e `docs/` para arquitetura, deploy e segurança.
   nova):
 
   ```powershell
-  git worktree add .claude/worktrees/dev-front -b dev-front master
+  git worktree add .claude/worktrees/dev-front -b 2.0-dev-front master
   ```
 
   Ao terminar e mesclar, remova com `git worktree remove .claude/worktrees/dev-front`.
