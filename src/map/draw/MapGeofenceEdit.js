@@ -4,14 +4,12 @@ import MapboxDraw from '@mapbox/mapbox-gl-draw';
 import { useEffect, useMemo } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 import { useTheme } from '@mui/material/styles';
 import { map } from '../core/MapView';
 import { findFonts, geofenceToFeature, geometryToArea } from '../core/mapUtil';
 import { errorsActions, geofencesActions } from '../../store';
 import { useCatchCallback } from '../../reactHelper';
 import drawTheme from './theme';
-import { useTranslation } from '../../common/components/LocalizationProvider';
 import fetchOrThrow from '../../common/util/fetchOrThrow';
 
 MapboxDraw.constants.classes.CONTROL_BASE = 'maplibregl-ctrl';
@@ -21,8 +19,6 @@ MapboxDraw.constants.classes.CONTROL_GROUP = 'maplibregl-ctrl-group';
 const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   const theme = useTheme();
   const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const t = useTranslation();
 
   const draw = useMemo(
     () =>
@@ -68,11 +64,13 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   }, [draw]);
 
   useEffect(() => {
+    let timeoutId;
     const handleRequestSave = (e) => {
       draw.changeMode('simple_select');
       const name = e.detail;
 
-      setTimeout(() => {
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(() => {
         const features = draw.getAll().features;
         const newFeature = features.find(
           (f) => !Object.values(geofences).some((g) => g.id === f.id),
@@ -107,6 +105,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
     document.addEventListener('requestSaveGeofence', handleRequestSave);
     document.addEventListener('cancelGeofenceDraw', handleCancel);
     return () => {
+      clearTimeout(timeoutId);
       document.removeEventListener('requestSaveGeofence', handleRequestSave);
       document.removeEventListener('cancelGeofenceDraw', handleCancel);
     };
@@ -120,7 +119,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   }, [refreshGeofences, draw, theme.direction]);
 
   useEffect(() => {
-    const listener = async (event) => {
+    const listener = (event) => {
       const feature = event.features[0];
       document.dispatchEvent(
         new CustomEvent('geofenceDrawn', {
@@ -131,7 +130,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
 
     map.on('draw.create', listener);
     return () => map.off('draw.create', listener);
-  }, [dispatch, navigate, draw, t]);
+  }, []);
 
   useEffect(() => {
     const handleClear = (e) => {

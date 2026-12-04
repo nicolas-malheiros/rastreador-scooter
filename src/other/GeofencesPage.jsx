@@ -8,10 +8,8 @@ import {
   Paper,
   Box,
   TextField,
-  Button,
   Fab,
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
 import { makeStyles } from 'tss-react/mui';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -73,21 +71,17 @@ const GeofencesPage = () => {
   const t = useTranslation();
 
   const [selectedGeofenceId, setSelectedGeofenceId] = useState();
-  const theme = useTheme();
   const [drawingMode, setDrawingMode] = useState(false);
   const [newGeofenceName, setNewGeofenceName] = useState('');
-  const [newGeofenceArea, setNewGeofenceArea] = useState(null);
   const [newFeatureId, setNewFeatureId] = useState(null);
 
   useEffect(() => {
     const handleStart = () => {
       setDrawingMode(true);
       setNewGeofenceName('');
-      setNewGeofenceArea(null);
       setNewFeatureId(null);
     };
     const handleDrawn = (e) => {
-      setNewGeofenceArea(e.detail.area);
       setNewFeatureId(e.detail.id);
     };
     document.addEventListener('startGeofenceDraw', handleStart);
@@ -115,11 +109,7 @@ const GeofencesPage = () => {
     const onGeofenceDataReady = async (e) => {
       const { area, id, name } = e.detail || {};
       if (!area) {
-        dispatch(
-          errorsActions.push(
-            'Por favor, toque no mapa e feche a figura para desenhar a cerca primeiro.',
-          ),
-        );
+        dispatch(errorsActions.push(t('geofenceDrawRequired')));
         return;
       }
       const newItem = { name: name || t('sharedGeofence'), area };
@@ -222,7 +212,7 @@ const GeofencesPage = () => {
                   <TextField
                     fullWidth
                     variant="outlined"
-                    label="Nome da Zona de Segurança"
+                    label={t('geofenceName')}
                     value={newGeofenceName}
                     onChange={(e) => setNewGeofenceName(e.target.value)}
                   />
@@ -232,7 +222,7 @@ const GeofencesPage = () => {
                     align="center"
                     fontWeight="bold"
                   >
-                    Toque no mapa para desenhar os limites da sua cerca.
+                    {t('geofenceDrawHint')}
                   </Typography>
                 </Paper>
               </Box>
@@ -258,7 +248,7 @@ const GeofencesPage = () => {
                     color: 'error.main',
                   }}
                 >
-                  Cancelar
+                  {t('sharedCancel')}
                 </Fab>
                 <Fab
                   variant="extended"
@@ -266,7 +256,7 @@ const GeofencesPage = () => {
                   onClick={handleSaveGeofence}
                   sx={{ px: 4, fontWeight: 'bold' }}
                 >
-                  Salvar Cerca
+                  {t('geofenceSave')}
                 </Fab>
               </Box>
             </>

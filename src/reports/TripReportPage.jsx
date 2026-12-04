@@ -293,8 +293,8 @@ const TripReportPage = () => {
                       {devices[item.deviceId].name}
                     </Typography>
                     <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-                      Partida: {formatValue(item, 'startTime')} ➔ Chegada:{' '}
-                      {formatValue(item, 'endTime')}
+                      {t('reportTripDeparture')}: {formatValue(item, 'startTime')} ➔{' '}
+                      {t('reportTripArrival')}: {formatValue(item, 'endTime')}
                     </Typography>
                     <Box
                       sx={{
@@ -310,8 +310,8 @@ const TripReportPage = () => {
                           color: theme.palette.mode === 'dark' ? '#93c5fd' : '#2563eb',
                         }}
                       >
-                        Distância: {formatValue(item, 'distance')} | Máx:{' '}
-                        {formatValue(item, 'maxSpeed') || '-'}
+                        {t('sharedDistance')}: {formatValue(item, 'distance')} |{' '}
+                        {t('reportMaximumSpeed')}: {formatValue(item, 'maxSpeed') || '-'}
                       </Typography>
                       <IconButton
                         size="small"

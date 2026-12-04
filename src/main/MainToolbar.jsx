@@ -29,7 +29,8 @@ import LightModeIcon from '@mui/icons-material/LightMode';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
-import { sessionActions } from '../store';
+import { errorsActions, sessionActions } from '../store';
+import fetchOrThrow from '../common/util/fetchOrThrow';
 import DeviceRow from './DeviceRow';
 
 const useStyles = makeStyles()((theme) => ({
@@ -69,23 +70,19 @@ const MainToolbar = ({
   const dispatch = useDispatch();
 
   const handleThemeToggle = async () => {
-    const currentTheme = user?.attributes?.darkMode ?? theme.palette.mode === 'dark';
-    const newTheme = !currentTheme;
     const updatedUser = {
       ...user,
-      attributes: { ...user.attributes, darkMode: newTheme },
+      attributes: { ...user.attributes, darkMode: theme.palette.mode !== 'dark' },
     };
     try {
-      const response = await fetch(`/api/users/${user.id}`, {
+      const response = await fetchOrThrow(`/api/users/${user.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedUser),
       });
-      if (response.ok) {
-        dispatch(sessionActions.updateUser(await response.json()));
-      }
-    } catch (e) {
-      // Ignore
+      dispatch(sessionActions.updateUser(await response.json()));
+    } catch (error) {
+      dispatch(errorsActions.push(error.message));
     }
   };
 
@@ -256,7 +253,7 @@ const MainToolbar = ({
           </Tooltip>
         </IconButton>
       )}
-      <IconButton edge="end" onClick={handleThemeToggle}>
+      <IconButton edge="end" onClick={handleThemeToggle} aria-label={t('sharedToggleTheme')}>
         {theme.palette.mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
       </IconButton>
     </Toolbar>

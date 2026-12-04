@@ -25,6 +25,7 @@ import {
   Card,
   CardContent,
   Box,
+  Snackbar,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CachedIcon from '@mui/icons-material/Cached';
@@ -37,13 +38,16 @@ import SettingsMenu from './components/SettingsMenu';
 import usePositionAttributes from '../common/attributes/usePositionAttributes';
 import { prefixString, unprefixString } from '../common/util/stringUtils';
 import SelectField from '../common/components/SelectField';
-import useMapStyles from '../map/core/useMapStyles';
+import useMapStyles, { DEFAULT_ACTIVE_MAP_STYLES } from '../map/core/useMapStyles';
 import useMapOverlays from '../map/overlay/useMapOverlays';
 import { useCatch } from '../reactHelper';
 import { sessionActions } from '../store';
 import { useAdministrator, useRestriction } from '../common/util/permissions';
 import useSettingsStyles from './common/useSettingsStyles';
 import fetchOrThrow from '../common/util/fetchOrThrow';
+import { snackBarDurationLongMs } from '../common/util/duration';
+
+const DEFAULT_SUPPORT_LINK = 'https://wa.me/5547988956417';
 
 const deviceFields = [
   { id: 'name', name: 'sharedName' },
@@ -77,22 +81,29 @@ const PreferencesPage = () => {
     dayjs().add(1, 'week').locale('en').format('YYYY-MM-DD'),
   );
 
+  // Traccar's standard "support" server attribute wins over the built-in WhatsApp link.
+  const supportLink =
+    useSelector((state) => state.session.server.attributes.support) || DEFAULT_SUPPORT_LINK;
+
   const [pushStatus, setPushStatus] = useState(
     'Notification' in window ? Notification.permission : 'unsupported',
   );
+  const [notificationMessage, setNotificationMessage] = useState(null);
 
   const handleEnableNotifications = async () => {
     if (!('Notification' in window)) {
-      alert('Seu navegador não suporta notificações.');
+      setNotificationMessage(t('preferencesNotificationsUnsupported'));
       return;
     }
     const permission = await Notification.requestPermission();
     setPushStatus(permission);
-    if (permission === 'granted') {
-      alert('Notificações ativadas com sucesso! Você receberá alertas de segurança.');
-    } else {
-      alert('Permissão negada. Você não receberá alertas.');
-    }
+    setNotificationMessage(
+      t(
+        permission === 'granted'
+          ? 'preferencesNotificationsGranted'
+          : 'preferencesNotificationsDenied',
+      ),
+    );
   };
 
   const mapStyles = useMapStyles();
@@ -138,16 +149,18 @@ const PreferencesPage = () => {
           <Card elevation={2} sx={{ borderRadius: 4, bgcolor: 'background.paper' }}>
             <CardContent>
               <Typography variant="h6" fontWeight="bold" gutterBottom>
-                Precisa de Ajuda?
+                {t('preferencesSupportTitle')}
               </Typography>
               <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-                Qualquer problema encontrado, entre em contato com nosso suporte especializado.
+                {t('preferencesSupportDescription')}
               </Typography>
               <Button
                 fullWidth
                 variant="contained"
                 startIcon={<WhatsAppIcon />}
-                onClick={() => window.open('https://wa.me/5547988956417', '_blank')}
+                href={supportLink}
+                target="_blank"
+                rel="noopener noreferrer"
                 sx={{
                   bgcolor: '#25D366',
                   '&:hover': { bgcolor: '#1ebe5d' },
@@ -155,7 +168,7 @@ const PreferencesPage = () => {
                   fontWeight: 'bold',
                 }}
               >
-                Atendimento via WhatsApp
+                {t('preferencesSupportWhatsApp')}
               </Button>
             </CardContent>
           </Card>
@@ -163,10 +176,10 @@ const PreferencesPage = () => {
           <Card elevation={2} sx={{ borderRadius: 4, bgcolor: 'background.paper' }}>
             <CardContent>
               <Typography variant="h6" fontWeight="bold" gutterBottom>
-                Notificações do Dispositivo
+                {t('preferencesNotificationsTitle')}
               </Typography>
               <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-                Autorize este dispositivo a receber alertas instantâneos de segurança e movimento.
+                {t('preferencesNotificationsDescription')}
               </Typography>
               <Button
                 fullWidth
@@ -177,11 +190,21 @@ const PreferencesPage = () => {
                 disabled={pushStatus === 'granted' || pushStatus === 'unsupported'}
                 sx={{ fontWeight: 'bold' }}
               >
-                {pushStatus === 'granted' ? 'Notificações Ativas' : 'Ativar Alertas no Celular'}
+                {t(
+                  pushStatus === 'granted'
+                    ? 'preferencesNotificationsActive'
+                    : 'preferencesNotificationsEnable',
+                )}
               </Button>
             </CardContent>
           </Card>
         </Box>
+        <Snackbar
+          open={Boolean(notificationMessage)}
+          autoHideDuration={snackBarDurationLongMs}
+          onClose={() => setNotificationMessage(null)}
+          message={notificationMessage}
+        />
         {!readonly && (
           <>
             <Accordion defaultExpanded>
@@ -194,11 +217,7 @@ const PreferencesPage = () => {
                   <Select
                     label={t('mapActive')}
                     value={
-                      attributes.activeMapStyles?.split(',') || [
-                        'locationIqStreets',
-                        'locationIqDark',
-                        'openFreeMap',
-                      ]
+                      attributes.activeMapStyles?.split(',') || DEFAULT_ACTIVE_MAP_STYLES.split(',')
                     }
                     onChange={(e, child) => {
                       const clicked = mapStyles.find((s) => s.id === child.props.value);
