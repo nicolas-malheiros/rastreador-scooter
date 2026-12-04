@@ -13,7 +13,7 @@ const onMouseLeave = () => (map.getCanvas().style.cursor = '');
 const MapMarkers = ({ markers, showTitles, cluster, direction, onClick, disabled }) => {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
-  const iconScale = useAttributePreference('iconScale', desktop ? 0.75 : 1);
+  const iconScale = useAttributePreference('iconScale', desktop ? 0.75 : 1.5);
 
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;

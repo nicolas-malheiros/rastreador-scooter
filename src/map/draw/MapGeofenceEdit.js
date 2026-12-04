@@ -28,11 +28,7 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
     () =>
       new MapboxDraw({
         displayControlsDefault: false,
-        controls: {
-          polygon: true,
-          line_string: true,
-          trash: true,
-        },
+        controls: {},
         userProperties: true,
         styles: [
           ...drawTheme,
@@ -63,6 +59,49 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   }, [dispatch]);
 
   useEffect(() => {
+    const startDraw = () => {
+      // MapboxDraw default is polygon, circle is not natively supported easily without plugins
+      draw.changeMode('draw_polygon');
+    };
+    document.addEventListener('startGeofenceDraw', startDraw);
+    return () => document.removeEventListener('startGeofenceDraw', startDraw);
+  }, [draw]);
+
+  useEffect(() => {
+    const handleRequestSave = (e) => {
+      draw.changeMode('simple_select');
+      const name = e.detail;
+      
+      setTimeout(() => {
+        const features = draw.getAll().features;
+        const newFeature = features.find(f => !Object.values(geofences).some(g => g.id === f.id));
+        
+        if (newFeature && newFeature.geometry && newFeature.geometry.type === 'Polygon' && newFeature.geometry.coordinates[0].length >= 4) {
+           document.dispatchEvent(new CustomEvent('geofenceDataReady', { detail: { id: newFeature.id, area: geometryToArea(newFeature.geometry), name } }));
+        } else {
+           document.dispatchEvent(new CustomEvent('geofenceDataReady', { detail: null }));
+        }
+      }, 100);
+    };
+
+    const handleCancel = () => {
+      draw.changeMode('simple_select');
+      const features = draw.getAll().features;
+      const newFeature = features.find(f => !Object.values(geofences).some(g => g.id === f.id));
+      if (newFeature) {
+        draw.delete(newFeature.id);
+      }
+    };
+
+    document.addEventListener('requestSaveGeofence', handleRequestSave);
+    document.addEventListener('cancelGeofenceDraw', handleCancel);
+    return () => {
+      document.removeEventListener('requestSaveGeofence', handleRequestSave);
+      document.removeEventListener('cancelGeofenceDraw', handleCancel);
+    };
+  }, [draw, geofences]);
+
+  useEffect(() => {
     refreshGeofences();
 
     map.addControl(draw, theme.direction === 'rtl' ? 'top-right' : 'top-left');
@@ -72,24 +111,20 @@ const MapGeofenceEdit = ({ selectedGeofenceId }) => {
   useEffect(() => {
     const listener = async (event) => {
       const feature = event.features[0];
-      const newItem = { name: t('sharedGeofence'), area: geometryToArea(feature.geometry) };
-      draw.delete(feature.id);
-      try {
-        const response = await fetchOrThrow('/api/geofences', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newItem),
-        });
-        const item = await response.json();
-        navigate(`/settings/geofence/${item.id}`);
-      } catch (error) {
-        dispatch(errorsActions.push(error.message));
-      }
+      document.dispatchEvent(new CustomEvent('geofenceDrawn', { detail: { id: feature.id, area: geometryToArea(feature.geometry) } }));
     };
 
     map.on('draw.create', listener);
     return () => map.off('draw.create', listener);
   }, [dispatch, navigate, draw, t]);
+
+  useEffect(() => {
+    const handleClear = (e) => {
+      if (e.detail) draw.delete(e.detail);
+    };
+    document.addEventListener('clearDraw', handleClear);
+    return () => document.removeEventListener('clearDraw', handleClear);
+  }, [draw]);
 
   useEffect(() => {
     const listener = async (event) => {

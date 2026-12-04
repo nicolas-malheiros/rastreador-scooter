@@ -13,6 +13,7 @@ import EventsDrawer from './EventsDrawer';
 import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
 import { useAttributePreference } from '../common/util/preferences';
+import DashboardKpi from './DashboardKpi';
 
 const MainMap = lazy(() => import('./MainMap'));
 
@@ -41,6 +42,10 @@ const useStyles = makeStyles()((theme) => ({
   header: {
     pointerEvents: 'auto',
     zIndex: 6,
+    [theme.breakpoints.up('md')]: {
+      borderRadius: 24,
+      boxShadow: '0px 4px 20px rgba(0,0,0,0.2)',
+    }
   },
   footer: {
     pointerEvents: 'auto',
@@ -57,10 +62,28 @@ const useStyles = makeStyles()((theme) => ({
   },
   contentList: {
     pointerEvents: 'auto',
-    gridArea: '1 / 1',
     zIndex: 4,
     display: 'flex',
-    minHeight: 0,
+    flexDirection: 'column',
+    [theme.breakpoints.down('md')]: {
+      position: 'absolute',
+      bottom: 56, // Height of BottomMenu
+      left: 0,
+      width: '100%',
+      height: '40%', // Takes 40% of screen height
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      boxShadow: '0px -4px 20px rgba(0,0,0,0.2)',
+      overflow: 'hidden',
+      backgroundColor: theme.palette.background.paper,
+    },
+    [theme.breakpoints.up('md')]: {
+      gridArea: '1 / 1',
+      minHeight: 0,
+      borderRadius: 24,
+      margin: theme.spacing(1.5),
+      boxShadow: '0px 4px 20px rgba(0,0,0,0.2)',
+    }
   },
 }));
 
@@ -102,6 +125,18 @@ const MainPage = () => {
     }
   }, [desktop, mapOnSelect, selectedDeviceId]);
 
+  useEffect(() => {
+    const sniper = setInterval(() => {
+      const elements = document.querySelectorAll('div, span, a, p');
+      elements.forEach(el => {
+        if (el.textContent && (el.textContent.includes('não comercial') || el.textContent.includes('non-commercial'))) {
+          el.style.display = 'none';
+        }
+      });
+    }, 1000);
+    return () => clearInterval(sniper);
+  }, []);
+
   useFilter(
     keyword,
     filter,
@@ -123,8 +158,9 @@ const MainPage = () => {
           />
         </Suspense>
       )}
+      <DashboardKpi />
       <div className={classes.sidebar}>
-        <Paper square elevation={3} className={classes.header}>
+        <Paper elevation={3} className={classes.header}>
           <MainToolbar
             filteredDevices={filteredDevices}
             devicesOpen={devicesOpen}
@@ -152,7 +188,6 @@ const MainPage = () => {
             </div>
           )}
           <Paper
-            square
             className={classes.contentList}
             style={devicesOpen ? {} : { visibility: 'hidden' }}
           >
@@ -166,6 +201,7 @@ const MainPage = () => {
         )}
       </div>
       <EventsDrawer open={eventsOpen} onClose={() => setEventsOpen(false)} />
+      {/* Popup removido no Mobile/Desktop para Life360 Style
       {selectedDeviceId && (
         <StatusCard
           deviceId={selectedDeviceId}
@@ -174,6 +210,7 @@ const MainPage = () => {
           desktopPadding={theme.dimensions.drawerWidthDesktop}
         />
       )}
+      */}
     </div>
   );
 };

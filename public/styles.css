@@ -25,3 +25,18 @@ body {
     overflow: visible !important;
   }
 }
+/* Hide any residual Traccar disclaimers */
+div[class*='disclaimer'], div[class*='Disclaimer'] {
+  display: none !important;
+}
+
+
+
+.maplibregl-ctrl-attrib-inner {
+    font-size: 0 !important; /* Esconde todo o texto padrão */
+}
+.maplibregl-ctrl-attrib-inner a {
+    font-size: 10px !important; /* Mostra apenas os links de atribuição */
+    visibility: visible !important;
+}
+

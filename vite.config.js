@@ -1,15 +1,20 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import svgr from 'vite-plugin-svgr';
 import { VitePWA } from 'vite-plugin-pwa';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 
-export default defineConfig(() => ({
+// Traccar backend used by the dev server proxy.
+// Set TRACCAR_URL in .env.local (not committed), e.g. TRACCAR_URL=http://localhost:8082
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const target = env.TRACCAR_URL || 'http://localhost:8082';
+  return {
   server: {
     port: 3000,
     proxy: {
-      '/api/socket': 'ws://localhost:8082',
-      '/api': 'http://localhost:8082',
+      '/api/socket': target.replace(/^http/, 'ws'),
+      '/api': target,
     },
   },
   build: {
@@ -26,22 +31,24 @@ export default defineConfig(() => ({
         globPatterns: ['**/*.{js,css,html,woff,woff2,mp3}'],
       },
       manifest: {
-        short_name: '${title}',
-        name: '${description}',
-        theme_color: '${colorPrimary}',
+        short_name: 'MALVEON',
+        name: 'MALVEON',
+        display: 'standalone',
+        background_color: '#0f1115',
+        theme_color: '#0f1115',
         icons: [
           {
-            src: 'pwa-64x64.png',
+            src: '/pwa-64x64.png',
             sizes: '64x64',
             type: 'image/png',
           },
           {
-            src: 'pwa-192x192.png',
+            src: '/pwa-192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: 'pwa-512x512.png',
+            src: '/pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any maskable',
@@ -55,4 +62,5 @@ export default defineConfig(() => ({
       ],
     }),
   ],
-}));
+  };
+});

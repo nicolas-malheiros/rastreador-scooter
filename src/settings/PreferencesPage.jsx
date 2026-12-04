@@ -22,10 +22,15 @@ import {
   TextField,
   createFilterOptions,
   Button,
+  Card,
+  CardContent,
+  Box,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import CachedIcon from '@mui/icons-material/Cached';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import NotificationsActiveIcon from '@mui/icons-material/NotificationsActive';
 import { useTranslation, useTranslationKeys } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from './components/SettingsMenu';
@@ -72,6 +77,22 @@ const PreferencesPage = () => {
     dayjs().add(1, 'week').locale('en').format('YYYY-MM-DD'),
   );
 
+  const [pushStatus, setPushStatus] = useState('Notification' in window ? Notification.permission : 'unsupported');
+
+  const handleEnableNotifications = async () => {
+    if (!('Notification' in window)) {
+      alert('Seu navegador não suporta notificações.');
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    setPushStatus(permission);
+    if (permission === 'granted') {
+      alert('Notificações ativadas com sucesso! Você receberá alertas de segurança.');
+    } else {
+      alert('Permissão negada. Você não receberá alertas.');
+    }
+  };
+
   const mapStyles = useMapStyles();
   const mapOverlays = useMapOverlays();
 
@@ -111,6 +132,49 @@ const PreferencesPage = () => {
   return (
     <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'sharedPreferences']}>
       <Container maxWidth="xs" className={classes.container}>
+        <Box sx={{ mb: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Card elevation={2} sx={{ borderRadius: 4, bgcolor: 'background.paper' }}>
+            <CardContent>
+              <Typography variant="h6" fontWeight="bold" gutterBottom>
+                Precisa de Ajuda?
+              </Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+                Qualquer problema encontrado, entre em contato com nosso suporte especializado.
+              </Typography>
+              <Button
+                fullWidth
+                variant="contained"
+                startIcon={<WhatsAppIcon />}
+                onClick={() => window.open('https://wa.me/5547988956417', '_blank')}
+                sx={{ bgcolor: '#25D366', '&:hover': { bgcolor: '#1ebe5d' }, color: 'white', fontWeight: 'bold' }}
+              >
+                Atendimento via WhatsApp
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card elevation={2} sx={{ borderRadius: 4, bgcolor: 'background.paper' }}>
+            <CardContent>
+              <Typography variant="h6" fontWeight="bold" gutterBottom>
+                Notificações do Dispositivo
+              </Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+                Autorize este dispositivo a receber alertas instantâneos de segurança e movimento.
+              </Typography>
+              <Button
+                fullWidth
+                variant={pushStatus === 'granted' ? 'outlined' : 'contained'}
+                color={pushStatus === 'granted' ? 'success' : 'primary'}
+                startIcon={<NotificationsActiveIcon />}
+                onClick={handleEnableNotifications}
+                disabled={pushStatus === 'granted' || pushStatus === 'unsupported'}
+                sx={{ fontWeight: 'bold' }}
+              >
+                {pushStatus === 'granted' ? 'Notificações Ativas' : 'Ativar Alertas no Celular'}
+              </Button>
+            </CardContent>
+          </Card>
+        </Box>
         {!readonly && (
           <>
             <Accordion defaultExpanded>

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
@@ -31,6 +32,7 @@ const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
 };
 
 export default () => {
+  const theme = useTheme();
   const t = useTranslation();
 
   const googleKey = useAttributePreference('googleKey');
@@ -373,6 +375,7 @@ export default () => {
       ordnanceSurveyKey,
       customMapUrl,
       googleKey,
+      theme.palette.mode,
     ],
   );
 };

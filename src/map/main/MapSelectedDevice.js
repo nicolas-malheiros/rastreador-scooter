@@ -35,7 +35,6 @@ const MapSelectedDevice = () => {
       map.easeTo({
         center: toMapCoordinates(position.longitude, position.latitude),
         zoom: Math.max(map.getZoom(), selectZoom),
-        offset: [0, -dimensions.popupMapOffset / 2],
       });
     }
   }, [

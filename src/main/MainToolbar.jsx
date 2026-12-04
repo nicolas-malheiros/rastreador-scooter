@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
   Toolbar,
@@ -25,8 +25,11 @@ import MapIcon from '@mui/icons-material/Map';
 import DnsIcon from '@mui/icons-material/Dns';
 import AddIcon from '@mui/icons-material/Add';
 import TuneIcon from '@mui/icons-material/Tune';
+import LightModeIcon from '@mui/icons-material/LightMode';
+import DarkModeIcon from '@mui/icons-material/DarkMode';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useDeviceReadonly } from '../common/util/permissions';
+import { sessionActions } from '../store';
 import DeviceRow from './DeviceRow';
 
 const useStyles = makeStyles()((theme) => ({
@@ -62,6 +65,29 @@ const MainToolbar = ({
   const t = useTranslation();
 
   const deviceReadonly = useDeviceReadonly();
+  const user = useSelector((state) => state.session.user);
+  const dispatch = useDispatch();
+
+  const handleThemeToggle = async () => {
+    const currentTheme = user?.attributes?.darkMode ?? (theme.palette.mode === 'dark');
+    const newTheme = !currentTheme;
+    const updatedUser = {
+      ...user,
+      attributes: { ...user.attributes, darkMode: newTheme }
+    };
+    try {
+      const response = await fetch(`/api/users/${user.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedUser),
+      });
+      if (response.ok) {
+        dispatch(sessionActions.updateUser(await response.json()));
+      }
+    } catch (e) {
+      // Ignore
+    }
+  };
 
   const groups = useSelector((state) => state.groups.items);
   const devices = useSelector((state) => state.devices.items);
@@ -88,6 +114,7 @@ const MainToolbar = ({
         onChange={(e) => setKeyword(e.target.value)}
         onFocus={() => setDevicesAnchorEl(toolbarRef.current)}
         onBlur={() => setDevicesAnchorEl(null)}
+        style={{ backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : '#f1f5f9' }}
         endAdornment={
           <InputAdornment position="end">
             <IconButton size="small" edge="end" onClick={() => setFilterAnchorEl(inputRef.current)}>
@@ -212,14 +239,19 @@ const MainToolbar = ({
           </FormGroup>
         </div>
       </Popover>
-      <IconButton edge="end" onClick={() => navigate('/settings/device')} disabled={deviceReadonly}>
-        <Tooltip
-          open={!deviceReadonly && devicesLoaded && Object.keys(devices).length === 0}
-          title={t('deviceRegisterFirst')}
-          arrow
-        >
-          <AddIcon />
-        </Tooltip>
+      {user?.administrator && (
+        <IconButton edge="end" onClick={() => navigate('/settings/device')} disabled={deviceReadonly}>
+          <Tooltip
+            open={!deviceReadonly && devicesLoaded && Object.keys(devices).length === 0}
+            title={t('deviceRegisterFirst')}
+            arrow
+          >
+            <AddIcon />
+          </Tooltip>
+        </IconButton>
+      )}
+      <IconButton edge="end" onClick={handleThemeToggle}>
+        {theme.palette.mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
       </IconButton>
     </Toolbar>
   );

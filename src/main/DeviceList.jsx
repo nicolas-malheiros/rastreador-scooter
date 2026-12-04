@@ -1,7 +1,7 @@
 import { useEffect, useReducer } from 'react';
 import { useDispatch } from 'react-redux';
 import { makeStyles } from 'tss-react/mui';
-import { List } from 'react-window';
+import { Box } from '@mui/material';
 import { devicesActions } from '../store';
 import { useAsyncTask } from '../reactHelper';
 import DeviceRow from './DeviceRow';
@@ -40,14 +40,15 @@ const DeviceList = ({ devices }) => {
   );
 
   return (
-    <List
-      className={classes.list}
-      rowComponent={DeviceRow}
-      rowCount={devices.length}
-      rowHeight={72}
-      rowProps={{ devices }}
-      overscanCount={5}
-    />
+    <Box sx={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', pb: 2 }}>
+      {devices.map((device, index) => (
+        <DeviceRow 
+          key={device.id} 
+          index={index} 
+          devices={devices} 
+        />
+      ))}
+    </Box>
   );
 };
 

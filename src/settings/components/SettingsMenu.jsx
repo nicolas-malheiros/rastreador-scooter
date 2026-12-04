@@ -10,7 +10,6 @@ import PeopleIcon from '@mui/icons-material/People';
 import TodayIcon from '@mui/icons-material/Today';
 import SendIcon from '@mui/icons-material/Send';
 import DnsIcon from '@mui/icons-material/Dns';
-import HelpIcon from '@mui/icons-material/Help';
 import PaymentIcon from '@mui/icons-material/Payment';
 import CampaignIcon from '@mui/icons-material/Campaign';
 import CalculateIcon from '@mui/icons-material/Calculate';
@@ -43,6 +42,12 @@ const SettingsMenu = () => {
           icon={<TuneIcon />}
           selected={location.pathname === '/settings/preferences'}
         />
+        <MenuItem
+          title={t('settingsUser')}
+          link={`/settings/user/${userId}`}
+          icon={<PersonIcon />}
+          selected={location.pathname === `/settings/user/${userId}`}
+        />
         {!readonly && (
           <>
             <MenuItem
@@ -52,22 +57,20 @@ const SettingsMenu = () => {
               selected={location.pathname.startsWith('/settings/notification')}
             />
             <MenuItem
-              title={t('settingsUser')}
-              link={`/settings/user/${userId}`}
-              icon={<PersonIcon />}
-              selected={location.pathname === `/settings/user/${userId}`}
+              title={t('sharedGeofences')}
+              link="/geofences"
+              icon={<DrawIcon />}
+              selected={location.pathname.startsWith('/settings/geofence')}
             />
+          </>
+        )}
+        {!readonly && admin && (
+          <>
             <MenuItem
               title={t('deviceTitle')}
               link="/settings/devices"
               icon={<DnsIcon />}
               selected={location.pathname.startsWith('/settings/device')}
-            />
-            <MenuItem
-              title={t('sharedGeofences')}
-              link="/geofences"
-              icon={<DrawIcon />}
-              selected={location.pathname.startsWith('/settings/geofence')}
             />
             {!features.disableGroups && (
               <MenuItem
@@ -121,9 +124,6 @@ const SettingsMenu = () => {
         )}
         {billingLink && (
           <MenuItem title={t('userBilling')} link={billingLink} icon={<PaymentIcon />} />
-        )}
-        {supportLink && (
-          <MenuItem title={t('settingsSupport')} link={supportLink} icon={<HelpIcon />} />
         )}
       </List>
       {manager && (
