@@ -62,6 +62,9 @@ const AnnouncementPage = lazy(() => import('./settings/AnnouncementPage'));
 const EmulatorPage = lazy(() => import('./other/EmulatorPage'));
 const StreamPage = lazy(() => import('./other/StreamPage'));
 const AuditPage = lazy(() => import('./reports/AuditPage'));
+const ClientsPage = lazy(() => import('./admin/ClientsPage'));
+const ClientPage = lazy(() => import('./admin/ClientPage'));
+const NewClientWizard = lazy(() => import('./admin/NewClientWizard'));
 
 const Navigation = () => {
   const dispatch = useDispatch();
@@ -192,6 +195,12 @@ const Navigation = () => {
             <Route path="statistics" element={<StatisticsPage />} />
             <Route path="audit" element={<AuditPage />} />
             <Route path="logs" element={<LogsPage />} />
+          </Route>
+
+          <Route path="admin">
+            <Route path="clients" element={<ClientsPage />} />
+            <Route path="clients/new" element={<NewClientWizard />} />
+            <Route path="clients/:id" element={<ClientPage />} />
           </Route>
         </Route>
       </Routes>
