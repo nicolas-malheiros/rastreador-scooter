@@ -1,38 +1,35 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0f1115" />
-    <meta name="description" content="MALVEON - Enterprise SaaS" />
-    <link rel="icon" href="/favicon.ico" />
+    <meta name="description" content="MALVEON: rastreamento em tempo real dos seus patinetes elétricos, com mapa, alertas, cercas virtuais e relatórios." />
+    <meta name="application-name" content="MALVEON" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="MALVEON" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/logo.svg" sizes="any" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="/styles.css">
-    <title>MALVEON - Enterprise SaaS</title>
+    <title>MALVEON Rastreamento</title>
     <style>
       .loader {
         position: fixed; inset: 0; margin: auto;
         width: 40px; aspect-ratio: 1; box-sizing: content-box; animation: ll 1s infinite linear;
-        border-radius: 50%; border: 4px solid lightgray; border-right-color: black;
+        border-radius: 50%; border: 4px solid lightgray; border-right-color: #10b981;
       }
       @keyframes ll {to{transform: rotate(1turn)}}
     </style>
   </head>
   <body>
-    <noscript>Enable JavaScript to use MALVEON Enterprise SaaS.</noscript>
+    <noscript>Ative o JavaScript para usar o MALVEON.</noscript>
     <div id="root" class="root"></div>
     <div class="loader"></div>
-    <script type="module" src="/src/index.jsx" onerror="alert('Loading error.')"></script>
-    <script>
-      const observer = new MutationObserver(() => {
-        document.querySelectorAll('.leaflet-control-attribution, .maplibregl-ctrl-attrib').forEach(el => {
-          if(el.innerHTML.includes('não comercial') || el.innerHTML.includes('non-commercial')) {
-            el.innerHTML = el.innerHTML.replace(/Esta é uma sessão não comercial.*?(\.|$)/g, '').replace(/This is a non-commercial.*?(\.|$)/g, '');
-          }
-        });
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-    </script>
+    <script type="module" src="/src/index.jsx" onerror="alert('Erro ao carregar o aplicativo.')"></script>
   </body>
 </html>

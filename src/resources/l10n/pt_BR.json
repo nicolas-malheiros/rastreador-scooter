@@ -660,5 +660,15 @@
   "categoryScooter": "Patinete Elétrico",
   "maintenanceStart": "Começar",
   "maintenancePeriod": "Período",
-  "serverDisclaimer": ""
+  "serverDisclaimer": "",
+  "pwaInstallTitle": "Instalar app",
+  "pwaInstallMessage": "Adicione o MALVEON à tela inicial para abrir mais rápido e em tela cheia.",
+  "pwaInstall": "Instalar",
+  "pwaNotNow": "Agora não",
+  "pwaInstallIosStep1": "Toque em",
+  "pwaInstallIosShare": "Compartilhar",
+  "pwaInstallIosStep2": "depois em",
+  "pwaInstallIosAddToHome": "Adicionar à Tela de Início",
+  "pwaUpdateAvailable": "Nova versão disponível",
+  "pwaUpdate": "Atualizar"
 }

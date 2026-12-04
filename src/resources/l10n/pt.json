@@ -660,5 +660,15 @@
   "categoryScooter": "Scooter",
   "maintenanceStart": "Iniciar",
   "maintenancePeriod": "Período",
-  "serverDisclaimer": ""
+  "serverDisclaimer": "",
+  "pwaInstallTitle": "Instalar app",
+  "pwaInstallMessage": "Adicione o MALVEON ao ecrã principal para abrir mais rápido e em ecrã inteiro.",
+  "pwaInstall": "Instalar",
+  "pwaNotNow": "Agora não",
+  "pwaInstallIosStep1": "Toque em",
+  "pwaInstallIosShare": "Partilhar",
+  "pwaInstallIosStep2": "depois em",
+  "pwaInstallIosAddToHome": "Adicionar ao ecrã principal",
+  "pwaUpdateAvailable": "Nova versão disponível",
+  "pwaUpdate": "Atualizar"
 }
