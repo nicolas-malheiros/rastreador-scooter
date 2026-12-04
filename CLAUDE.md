@@ -5,10 +5,21 @@ Veja `README.md` e `docs/` para arquitetura, deploy e segurança.
 
 ## Agentes, sessões e worktrees
 
-- Sempre que disparar sub-agentes, sessões paralelas ou worktrees, dê **obrigatoriamente** um
-  nome/título curto e legível que descreva a tarefa de cada um (ex.: "SaaS", "PWA", "Mapa",
-  "Scooter", "Infra"). Use esse mesmo nome no título da sessão, no nome do agente e no slug da
-  branch/worktree, para que dê para identificar cada um em ferramentas como o Pixel Agents.
+- Sempre que disparar sub-agentes, sessões paralelas ou worktrees, dê **obrigatoriamente** a cada
+  um um nome curto de **cargo**, que caiba no balão do Pixel Agents: `dev-front`, `dev-mobile`,
+  `dev-back`, `devops`, `testador`, `arquiteto` (se houver dois do mesmo cargo: `dev-front-2`).
+- Use exatamente esse nome nos três lugares: **pasta da worktree**, **branch** e **título da sessão**
+  (e no `name` do agente). O Pixel Agents mostra o nome da **pasta**, não o título da sessão, então
+  nada de hashes ou sufixos aleatórios no nome da pasta.
+- Se a ferramenta de criar sessão gerar um sufixo aleatório sozinha, crie a worktree antes, com o
+  nome do cargo, e abra o agente dentro dela (sessão apontando para essa pasta, sem pedir worktree
+  nova):
+
+  ```powershell
+  git worktree add .claude/worktrees/dev-front -b dev-front master
+  ```
+
+  Ao terminar e mesclar, remova com `git worktree remove .claude/worktrees/dev-front`.
 - A sessão principal que coordena os agentes se chama "Orquestrador".
 
 ## Regras do projeto
