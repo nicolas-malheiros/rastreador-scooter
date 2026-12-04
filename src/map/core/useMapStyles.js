@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
@@ -31,8 +30,14 @@ const styleCustom = ({ tiles, minZoom, maxZoom, attribution, scheme }) => {
   };
 };
 
+// "auto" uses LIGHT_MAP_STYLE with the light theme and DARK_MAP_STYLE with the dark theme.
+// Both come from OpenFreeMap, which is free and allows commercial use (see docs/MAPAS.md).
+export const AUTO_MAP_STYLE = 'auto';
+export const LIGHT_MAP_STYLE = 'openFreeMap';
+export const DARK_MAP_STYLE = 'openFreeMapDark';
+export const DEFAULT_ACTIVE_MAP_STYLES = [LIGHT_MAP_STYLE, DARK_MAP_STYLE].join(',');
+
 export default () => {
-  const theme = useTheme();
   const t = useTranslation();
 
   const googleKey = useAttributePreference('googleKey');
@@ -53,6 +58,18 @@ export default () => {
         id: 'openFreeMap',
         title: t('mapOpenFreeMap'),
         style: 'https://tiles.openfreemap.org/styles/liberty',
+        available: true,
+      },
+      {
+        id: 'openFreeMapDark',
+        title: t('mapOpenFreeMapDark'),
+        style: 'https://tiles.openfreemap.org/styles/dark',
+        available: true,
+      },
+      {
+        id: 'openFreeMapPositron',
+        title: t('mapOpenFreeMapPositron'),
+        style: 'https://tiles.openfreemap.org/styles/positron',
         available: true,
       },
       {
@@ -375,7 +392,6 @@ export default () => {
       ordnanceSurveyKey,
       customMapUrl,
       googleKey,
-      theme.palette.mode,
     ],
   );
 };

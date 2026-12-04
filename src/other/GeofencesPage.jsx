@@ -1,7 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { Divider, Typography, IconButton, Toolbar, Paper, Box, TextField, Button, Fab } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import {
+  Divider,
+  Typography,
+  IconButton,
+  Toolbar,
+  Paper,
+  Box,
+  TextField,
+  Fab,
+} from '@mui/material';
 import Tooltip from '@mui/material/Tooltip';
 import { makeStyles } from 'tss-react/mui';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -63,21 +71,17 @@ const GeofencesPage = () => {
   const t = useTranslation();
 
   const [selectedGeofenceId, setSelectedGeofenceId] = useState();
-  const theme = useTheme();
   const [drawingMode, setDrawingMode] = useState(false);
   const [newGeofenceName, setNewGeofenceName] = useState('');
-  const [newGeofenceArea, setNewGeofenceArea] = useState(null);
   const [newFeatureId, setNewFeatureId] = useState(null);
 
   useEffect(() => {
     const handleStart = () => {
       setDrawingMode(true);
       setNewGeofenceName('');
-      setNewGeofenceArea(null);
       setNewFeatureId(null);
     };
     const handleDrawn = (e) => {
-      setNewGeofenceArea(e.detail.area);
       setNewFeatureId(e.detail.id);
     };
     document.addEventListener('startGeofenceDraw', handleStart);
@@ -95,7 +99,8 @@ const GeofencesPage = () => {
 
   const handleCancel = () => {
     setDrawingMode(false);
-    if (newFeatureId) document.dispatchEvent(new CustomEvent('clearDraw', { detail: newFeatureId }));
+    if (newFeatureId)
+      document.dispatchEvent(new CustomEvent('clearDraw', { detail: newFeatureId }));
     document.dispatchEvent(new CustomEvent('cancelGeofenceDraw'));
     navigate('/geofences');
   };
@@ -104,7 +109,7 @@ const GeofencesPage = () => {
     const onGeofenceDataReady = async (e) => {
       const { area, id, name } = e.detail || {};
       if (!area) {
-        dispatch(errorsActions.push('Por favor, toque no mapa e feche a figura para desenhar a cerca primeiro.'));
+        dispatch(errorsActions.push(t('geofenceDrawRequired')));
         return;
       }
       const newItem = { name: name || t('sharedGeofence'), area };
@@ -194,35 +199,64 @@ const GeofencesPage = () => {
           {drawingMode && (
             <>
               <Box sx={{ position: 'absolute', top: 16, left: 16, right: 16, zIndex: 1000 }}>
-                <Paper sx={{ p: 2, borderRadius: 4, display: 'flex', flexDirection: 'column', gap: 1, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
-                  <TextField 
-                    fullWidth 
-                    variant="outlined" 
-                    label="Nome da Zona de Segurança" 
+                <Paper
+                  sx={{
+                    p: 2,
+                    borderRadius: 4,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1,
+                    boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                  }}
+                >
+                  <TextField
+                    fullWidth
+                    variant="outlined"
+                    label={t('geofenceName')}
                     value={newGeofenceName}
                     onChange={(e) => setNewGeofenceName(e.target.value)}
                   />
-                  <Typography variant="caption" color="textSecondary" align="center" fontWeight="bold">
-                    Toque no mapa para desenhar os limites da sua cerca.
+                  <Typography
+                    variant="caption"
+                    color="textSecondary"
+                    align="center"
+                    fontWeight="bold"
+                  >
+                    {t('geofenceDrawHint')}
                   </Typography>
                 </Paper>
               </Box>
-              <Box sx={{ position: 'absolute', bottom: 32, left: '50%', transform: 'translateX(-50%)', zIndex: 1000, display: 'flex', gap: 2 }}>
-                <Fab 
-                  variant="extended" 
-                  color="error" 
+              <Box
+                sx={{
+                  position: 'absolute',
+                  bottom: 32,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 1000,
+                  display: 'flex',
+                  gap: 2,
+                }}
+              >
+                <Fab
+                  variant="extended"
+                  color="error"
                   onClick={handleCancel}
-                  sx={{ px: 4, fontWeight: 'bold', bgcolor: 'background.paper', color: 'error.main' }}
+                  sx={{
+                    px: 4,
+                    fontWeight: 'bold',
+                    bgcolor: 'background.paper',
+                    color: 'error.main',
+                  }}
                 >
-                  Cancelar
+                  {t('sharedCancel')}
                 </Fab>
-                <Fab 
-                  variant="extended" 
-                  color="primary" 
+                <Fab
+                  variant="extended"
+                  color="primary"
                   onClick={handleSaveGeofence}
                   sx={{ px: 4, fontWeight: 'bold' }}
                 >
-                  Salvar Cerca
+                  {t('geofenceSave')}
                 </Fab>
               </Box>
             </>

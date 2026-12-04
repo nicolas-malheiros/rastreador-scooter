@@ -4,12 +4,18 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { googleProtocol } from 'maplibre-google-maps';
 import { Protocol } from 'pmtiles';
 import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
-import { useTheme, Box } from '@mui/material';
+import { useTheme } from '@mui/material';
 import MapSwitcher from '../control/MapSwitcher';
 import { useAttributePreference, usePreference } from '../../common/util/preferences';
 import usePersistedState from '../../common/util/usePersistedState';
+import { useTranslation } from '../../common/components/LocalizationProvider';
 import { mapImages } from './preloadImages';
-import useMapStyles from './useMapStyles';
+import useMapStyles, {
+  AUTO_MAP_STYLE,
+  DARK_MAP_STYLE,
+  DEFAULT_ACTIVE_MAP_STYLES,
+  LIGHT_MAP_STYLE,
+} from './useMapStyles';
 import { useAsyncTask } from '../../reactHelper';
 
 const element = document.createElement('div');
@@ -70,26 +76,44 @@ const initMap = async () => {
 
 const MapView = ({ children }) => {
   const theme = useTheme();
+  const t = useTranslation();
 
   const containerRef = useRef(null);
 
   const mapReady = useMapReady();
 
   const mapStyles = useMapStyles();
-  const activeMapStyles = useAttributePreference(
-    'activeMapStyles',
-    'osm,locationIqStreets,locationIqDark,openFreeMap',
-  );
+  const activeMapStyles = useAttributePreference('activeMapStyles', DEFAULT_ACTIVE_MAP_STYLES);
   const [selectedStyleId, setSelectedStyleId] = usePersistedState(
     'selectedMapStyle',
-    usePreference('map', 'osm'),
+    usePreference('map', AUTO_MAP_STYLE),
   );
   const maxZoom = useAttributePreference('web.maxZoom');
 
   const styles = useMemo(() => {
-    const filtered = mapStyles.filter((s) => s.available && activeMapStyles.includes(s.id));
-    return filtered.length ? filtered : mapStyles.filter((s) => s.id === 'osm');
+    const activeIds = activeMapStyles.split(',');
+    const filtered = mapStyles.filter((s) => s.available && activeIds.includes(s.id));
+    return filtered.length
+      ? filtered
+      : mapStyles.filter((s) => s.id === LIGHT_MAP_STYLE || s.id === DARK_MAP_STYLE);
   }, [mapStyles, activeMapStyles]);
+
+  const switcherStyles = useMemo(
+    () => [{ id: AUTO_MAP_STYLE, title: t('mapStyleAutomatic') }, ...styles],
+    [styles, t],
+  );
+
+  const themeStyleId = theme.palette.mode === 'dark' ? DARK_MAP_STYLE : LIGHT_MAP_STYLE;
+  const resolvedStyle =
+    selectedStyleId === AUTO_MAP_STYLE
+      ? styles.find((s) => s.id === themeStyleId) || styles[0]
+      : styles.find((s) => s.id === selectedStyleId);
+
+  useEffect(() => {
+    if (!resolvedStyle) {
+      setSelectedStyleId(AUTO_MAP_STYLE);
+    }
+  }, [resolvedStyle, setSelectedStyleId]);
 
   useAsyncTask(async () => {
     if (theme.direction === 'rtl') {
@@ -115,9 +139,9 @@ const MapView = ({ children }) => {
   }, [maxZoom]);
 
   useEffect(() => {
-    const style = styles.find((s) => s.id === 'osm');
+    const style = resolvedStyle;
     if (!style) {
-      return;
+      return undefined;
     }
     updateReadyValue(false);
     map.coordinateSystem = style.coordinateSystem;
@@ -134,7 +158,7 @@ const MapView = ({ children }) => {
     };
     map.once('styledata', waiting);
     return () => clearTimeout(timeoutId);
-  }, [styles]);
+  }, [resolvedStyle]);
 
   useLayoutEffect(() => {
     const currentEl = containerRef.current;
@@ -146,19 +170,14 @@ const MapView = ({ children }) => {
   }, [containerRef]);
 
   return (
-    <Box
-      ref={containerRef}
-      sx={{
-        width: '100%',
-        height: '100%',
-        filter: theme.palette.mode === 'dark' ? 'invert(90%) hue-rotate(200deg) brightness(85%) contrast(85%)' : 'none',
-        '& .leaflet-marker-icon, & .maplibregl-marker': {
-          filter: theme.palette.mode === 'dark' ? 'invert(100%) hue-rotate(-200deg)' : 'none'
-        }
-      }}
-    >
+    <div style={{ width: '100%', height: '100%' }} ref={containerRef}>
+      <MapSwitcher
+        styles={switcherStyles}
+        selectedId={resolvedStyle ? selectedStyleId : AUTO_MAP_STYLE}
+        onSelect={setSelectedStyleId}
+      />
       {mapReady && children}
-    </Box>
+    </div>
   );
 };
 

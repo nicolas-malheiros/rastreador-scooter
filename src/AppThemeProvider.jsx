@@ -25,7 +25,12 @@ const AppThemeProvider = ({ children }) => {
   const userDarkMode = useSelector((state) => state.session.user?.attributes?.darkMode);
   const serverDarkMode = server?.attributes?.darkMode;
   const preferDarkMode = useMediaQuery('(prefers-color-scheme: dark)');
-  const darkMode = userDarkMode !== undefined ? userDarkMode : (serverDarkMode !== undefined ? serverDarkMode : preferDarkMode);
+  const darkMode =
+    userDarkMode !== undefined
+      ? userDarkMode
+      : serverDarkMode !== undefined
+        ? serverDarkMode
+        : preferDarkMode;
 
   const themeInstance = theme(server, darkMode, direction);
 

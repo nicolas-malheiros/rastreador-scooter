@@ -1,6 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { IconButton, Table, TableBody, TableCell, TableHead, TableRow, Card, Typography, Box, useMediaQuery } from '@mui/material';
+import {
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  Card,
+  Typography,
+  Box,
+  useMediaQuery,
+} from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import GpsFixedIcon from '@mui/icons-material/GpsFixed';
 import LocationSearchingIcon from '@mui/icons-material/LocationSearching';
@@ -154,47 +165,68 @@ const CombinedReportPage = () => {
         <div className={classes.containerMain}>
           <div className={classes.header}>
             <ReportFilter onShow={onShow} deviceType="multiple" loading={loading}>
-              {!isMobile && <ColumnSelect columns={columns} setColumns={setColumns} columnsArray={columnsArray} />}
+              {!isMobile && (
+                <ColumnSelect
+                  columns={columns}
+                  setColumns={setColumns}
+                  columnsArray={columnsArray}
+                />
+              )}
             </ReportFilter>
           </div>
           {isMobile ? (
             <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {!loading && items.flatMap((item) =>
-                item.events.map((event) => (
-                  <Card 
-                    key={event.id} 
-                    sx={{ 
-                      p: 2, 
-                      borderRadius: 4, 
-                      bgcolor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'background.paper',
-                      boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 2px 8px rgba(0,0,0,0.05)',
-                      border: selected?.event === event ? `2px solid ${theme.palette.primary.main}` : '2px solid transparent'
-                    }}
-                    onClick={() => {
-                      if (event.positionId) {
-                        setSelected({ item, event });
-                      }
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                      <Typography variant="subtitle2" fontWeight="bold">
-                        {devices[item.deviceId].name}
+              {!loading &&
+                items.flatMap((item) =>
+                  item.events.map((event) => (
+                    <Card
+                      key={event.id}
+                      sx={{
+                        p: 2,
+                        borderRadius: 4,
+                        bgcolor:
+                          theme.palette.mode === 'dark'
+                            ? 'rgba(255,255,255,0.05)'
+                            : 'background.paper',
+                        boxShadow:
+                          theme.palette.mode === 'dark' ? 'none' : '0 2px 8px rgba(0,0,0,0.05)',
+                        border:
+                          selected?.event === event
+                            ? `2px solid ${theme.palette.primary.main}`
+                            : '2px solid transparent',
+                      }}
+                      onClick={() => {
+                        if (event.positionId) {
+                          setSelected({ item, event });
+                        }
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                        <Typography variant="subtitle2" fontWeight="bold">
+                          {devices[item.deviceId].name}
+                        </Typography>
+                        <Typography variant="caption" color="textSecondary">
+                          {formatValue(item, event, 'eventTime')}
+                        </Typography>
+                      </Box>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 'bold',
+                          color: theme.palette.mode === 'dark' ? '#93c5fd' : '#2563eb',
+                          mb: 0.5,
+                        }}
+                      >
+                        {formatValue(item, event, 'type')}
                       </Typography>
-                      <Typography variant="caption" color="textSecondary">
-                        {formatValue(item, event, 'eventTime')}
-                      </Typography>
-                    </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 'bold', color: theme.palette.mode === 'dark' ? '#93c5fd' : '#2563eb', mb: 0.5 }}>
-                      {formatValue(item, event, 'type')}
-                    </Typography>
-                    {columns.includes('address') && (
-                      <Typography variant="caption" color="textSecondary">
-                        {formatValue(item, event, 'address')}
-                      </Typography>
-                    )}
-                  </Card>
-                ))
-              )}
+                      {columns.includes('address') && (
+                        <Typography variant="caption" color="textSecondary">
+                          {formatValue(item, event, 'address')}
+                        </Typography>
+                      )}
+                    </Card>
+                  )),
+                )}
             </Box>
           ) : (
             <Table>

@@ -20,9 +20,9 @@ import { errorsActions } from '../store';
 
 const currentServer = `${window.location.protocol}//${window.location.host}`;
 
-const officialServers = [
-  currentServer,
-].filter((value, index, self) => self.indexOf(value) === index);
+const officialServers = [currentServer].filter(
+  (value, index, self) => self.indexOf(value) === index,
+);
 
 const useStyles = makeStyles()((theme) => ({
   icon: {

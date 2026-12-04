@@ -23,12 +23,13 @@ import LockIcon from '@mui/icons-material/Lock';
 import PlaceIcon from '@mui/icons-material/Place';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { devicesActions } from '../store';
+import { devicesActions, errorsActions } from '../store';
 import { formatStatus, getStatusColor } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { mapIconKey, mapIcons } from '../map/core/preloadImages';
 import { useAdministrator } from '../common/util/permissions';
 import { useAttributePreference } from '../common/util/preferences';
+import fetchOrThrow from '../common/util/fetchOrThrow';
 
 dayjs.extend(relativeTime);
 
@@ -60,7 +61,7 @@ const useStyles = makeStyles()((theme) => ({
   neutral: { color: theme.palette.neutral.main },
 }));
 
-const DeviceRow = ({ devices, index, style }) => {
+const DeviceRow = ({ devices, index }) => {
   const { classes, cx } = useStyles();
   const dispatch = useDispatch();
   const t = useTranslation();
@@ -70,15 +71,17 @@ const DeviceRow = ({ devices, index, style }) => {
 
   const handleCommand = async (type) => {
     setAnchorEl(null);
-    if (window.confirm(`Tem certeza que deseja ${type === 'engineStop' ? 'BLOQUEAR' : 'DESBLOQUEAR'} o veículo?`)) {
+    const confirmKey =
+      type === 'engineStop' ? 'deviceEngineBlockConfirm' : 'deviceEngineUnblockConfirm';
+    if (window.confirm(t(confirmKey))) {
       try {
-        await fetch('/api/commands/send', {
+        await fetchOrThrow('/api/commands/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId: item.id, type: type })
+          body: JSON.stringify({ deviceId: item.id, type }),
         });
       } catch (error) {
-        console.error('Erro ao enviar comando', error);
+        dispatch(errorsActions.push(error.message));
       }
     }
   };
@@ -106,7 +109,11 @@ const DeviceRow = ({ devices, index, style }) => {
   const renderBatteryIcon = () => {
     if (!position || !position.attributes.hasOwnProperty('batteryLevel')) return null;
     const level = position.attributes.batteryLevel;
-    return level > 20 ? <BatteryFullIcon fontSize="small" /> : <BatteryAlertIcon fontSize="small" />;
+    return level > 20 ? (
+      <BatteryFullIcon fontSize="small" />
+    ) : (
+      <BatteryAlertIcon fontSize="small" />
+    );
   };
 
   const getBatteryColor = () => {
@@ -130,7 +137,7 @@ const DeviceRow = ({ devices, index, style }) => {
           <Avatar className={classes.avatar}>
             <img className={classes.icon} src={mapIcons[mapIconKey(item.category)]} alt="" />
           </Avatar>
-          
+
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="subtitle1" fontWeight="bold" noWrap>
               {primaryValue}
@@ -141,13 +148,20 @@ const DeviceRow = ({ devices, index, style }) => {
           </Box>
 
           {position && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-end' }}>
+            <Box
+              sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-end' }}
+            >
               {position.attributes.hasOwnProperty('ignition') && (
                 <Chip
                   size="small"
                   variant="outlined"
-                  icon={<VpnKeyIcon fontSize="small" className={position.attributes.ignition ? classes.success : classes.neutral} />}
-                  label={position.attributes.ignition ? 'Ligado' : 'Desligado'}
+                  icon={
+                    <VpnKeyIcon
+                      fontSize="small"
+                      className={position.attributes.ignition ? classes.success : classes.neutral}
+                    />
+                  }
+                  label={t(position.attributes.ignition ? 'deviceIgnitionOn' : 'deviceIgnitionOff')}
                   color={position.attributes.ignition ? 'success' : 'default'}
                   sx={{ height: 24, fontSize: '0.7rem' }}
                 />
@@ -168,7 +182,7 @@ const DeviceRow = ({ devices, index, style }) => {
                   variant="filled"
                   color="error"
                   icon={<ReportProblemIcon fontSize="small" />}
-                  label="Energia Cortada"
+                  label={t('devicePowerCut')}
                   sx={{ height: 24, fontSize: '0.7rem', animation: 'pulse 1.5s infinite' }}
                 />
               )}
@@ -176,32 +190,44 @@ const DeviceRow = ({ devices, index, style }) => {
           )}
         </CardActionArea>
         <Collapse in={selectedDeviceId === item.id} timeout="auto" unmountOnExit>
-          <Box sx={{ display: 'flex', justifyContent: 'space-around', gap: 4, py: 3, px: 2, borderTop: '1px solid rgba(128,128,128,0.1)' }}>
+          <Box
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-around',
+              gap: 4,
+              py: 3,
+              px: 2,
+              borderTop: '1px solid rgba(128,128,128,0.1)',
+            }}
+          >
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <IconButton color="primary" onClick={() => navigate(`/reports/combined?deviceId=${item.id}`)}>
+              <IconButton
+                color="primary"
+                onClick={() => navigate(`/reports/combined?deviceId=${item.id}`)}
+              >
                 <RouteIcon />
               </IconButton>
-              <Typography variant="caption">Histórico</Typography>
+              <Typography variant="caption">{t('deviceActionHistory')}</Typography>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <IconButton color="error" onClick={(e) => setAnchorEl(e.currentTarget)}>
                 <LockIcon />
               </IconButton>
-              <Typography variant="caption">Bloquear</Typography>
+              <Typography variant="caption">{t('deviceActionBlock')}</Typography>
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
               <IconButton color="primary" onClick={() => navigate('/geofences')}>
                 <PlaceIcon />
               </IconButton>
-              <Typography variant="caption">Cercas</Typography>
+              <Typography variant="caption">{t('sharedGeofences')}</Typography>
             </Box>
           </Box>
           <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}>
             <MenuItem onClick={() => handleCommand('engineStop')} sx={{ color: 'error.main' }}>
-              🔴 Bloquear Motor
+              {t('deviceEngineBlock')}
             </MenuItem>
             <MenuItem onClick={() => handleCommand('engineResume')} sx={{ color: 'success.main' }}>
-              🟢 Desbloquear Motor
+              {t('deviceEngineUnblock')}
             </MenuItem>
           </Menu>
         </Collapse>

@@ -1,4 +1,4 @@
-import { grey, green, indigo } from '@mui/material/colors';
+import { grey, green } from '@mui/material/colors';
 
 const validatedColor = (color) => (/^#([0-9A-Fa-f]{3}){1,2}$/.test(color) ? color : null);
 
@@ -9,8 +9,7 @@ export default (server, darkMode) => ({
     paper: darkMode ? '#14171c' : '#ffffff',
   },
   primary: {
-    main:
-      validatedColor(server?.attributes?.colorPrimary) || '#10b981',
+    main: validatedColor(server?.attributes?.colorPrimary) || '#10b981',
   },
   secondary: {
     main:
