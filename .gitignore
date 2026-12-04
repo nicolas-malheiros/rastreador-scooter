@@ -30,3 +30,5 @@ yarn-error.log*
 .env.prod
 *.pem
 *.key
+# Claude Code agent worktrees
+/.claude/worktrees
