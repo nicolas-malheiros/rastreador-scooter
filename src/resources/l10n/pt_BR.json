@@ -693,5 +693,15 @@
   "preferencesNotificationsActive": "Notificações ativas",
   "preferencesNotificationsUnsupported": "Seu navegador não suporta notificações.",
   "preferencesNotificationsGranted": "Notificações ativadas! Você receberá alertas de segurança.",
-  "preferencesNotificationsDenied": "Permissão negada. Você não receberá alertas."
+  "preferencesNotificationsDenied": "Permissão negada. Você não receberá alertas.",
+  "pwaInstallTitle": "Instalar app",
+  "pwaInstallMessage": "Adicione o MALVEON à tela inicial para abrir mais rápido e em tela cheia.",
+  "pwaInstall": "Instalar",
+  "pwaNotNow": "Agora não",
+  "pwaInstallIosStep1": "Toque em",
+  "pwaInstallIosShare": "Compartilhar",
+  "pwaInstallIosStep2": "depois em",
+  "pwaInstallIosAddToHome": "Adicionar à Tela de Início",
+  "pwaUpdateAvailable": "Nova versão disponível",
+  "pwaUpdate": "Atualizar"
 }

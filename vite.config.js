@@ -25,15 +25,53 @@ export default defineConfig(({ mode }) => {
     svgr(),
     react(),
     VitePWA({
-      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'logo.svg'],
       workbox: {
         navigateFallbackDenylist: [/^\/api/],
         globPatterns: ['**/*.{js,css,html,woff,woff2,mp3}'],
+        runtimeCaching: [
+          {
+            // Never cache Traccar API responses (session, positions, reports...).
+            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api'),
+            handler: 'NetworkOnly',
+          },
+          {
+            // Raster/vector map tiles and glyphs from third-party tile servers.
+            // Style JSONs are not matched, so provider changes are picked up immediately.
+            urlPattern: ({ url, sameOrigin }) =>
+              !sameOrigin &&
+              (/\/\d+\/\d+\/\d+(@\dx)?(\.\w+|\/\w+)?$/.test(url.pathname) ||
+                (/[?&]x=\d+/.test(url.pathname + url.search) &&
+                  /[?&]z=\d+/.test(url.pathname + url.search)) ||
+                /\.(pbf|mvt)$/.test(url.pathname)),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'map-tiles',
+              expiration: {
+                maxEntries: 1500,
+                maxAgeSeconds: 7 * 24 * 60 * 60,
+                purgeOnQuotaError: true,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
       manifest: {
+        id: '/',
         short_name: 'MALVEON',
-        name: 'MALVEON',
+        name: 'MALVEON Rastreamento',
+        description:
+          'Rastreamento em tempo real dos seus patinetes elétricos: mapa, alertas, cercas virtuais e relatórios.',
+        lang: 'pt-BR',
+        dir: 'ltr',
+        start_url: '/',
+        scope: '/',
         display: 'standalone',
+        orientation: 'portrait',
+        categories: ['navigation', 'travel', 'utilities', 'business'],
         background_color: '#0f1115',
         theme_color: '#0f1115',
         icons: [
@@ -51,7 +89,29 @@ export default defineConfig(({ mode }) => {
             src: '/pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'any',
+          },
+          {
+            src: '/maskable-icon-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
+        shortcuts: [
+          {
+            name: 'Mapa',
+            short_name: 'Mapa',
+            description: 'Ver os veículos no mapa',
+            url: '/',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Relatórios',
+            short_name: 'Relatórios',
+            description: 'Abrir os relatórios',
+            url: '/reports/combined',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
           },
         ],
       },

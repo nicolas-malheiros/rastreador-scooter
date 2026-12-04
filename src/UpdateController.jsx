@@ -1,4 +1,4 @@
-import { Snackbar, IconButton } from '@mui/material';
+import { Snackbar, Button } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useSelector } from 'react-redux';
 import { useRegisterSW } from 'virtual:pwa-register/react';
@@ -46,11 +46,24 @@ const UpdateController = () => {
   return (
     <Snackbar
       open={needRefresh}
-      message={t('settingsUpdateAvailable')}
+      anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      sx={{
+        top: {
+          xs: 'calc(8px + env(safe-area-inset-top, 0px))',
+          sm: 'calc(24px + env(safe-area-inset-top, 0px))',
+        },
+      }}
+      message={t('pwaUpdateAvailable')}
       action={
-        <IconButton color="inherit" onClick={() => updateServiceWorker(true)}>
-          <RefreshIcon />
-        </IconButton>
+        <Button
+          color="primary"
+          size="small"
+          variant="contained"
+          startIcon={<RefreshIcon />}
+          onClick={() => updateServiceWorker(true)}
+        >
+          {t('pwaUpdate')}
+        </Button>
       }
     />
   );
