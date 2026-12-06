@@ -1,4 +1,3 @@
-import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@mui/material';
 import PlaceIcon from '@mui/icons-material/PlaceOutlined';
@@ -6,38 +5,14 @@ import AddIcon from '@mui/icons-material/Add';
 import EmptyState from '../common/components/EmptyState';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import { useRestriction } from '../common/util/permissions';
-import { formatDistance } from '../common/util/format';
-import { ListCard, ListRow } from '../account/components/ListCard';
-import { parseCircle } from './placeArea';
+import GeofencesList, { usePlaces } from '../other/GeofencesList';
 
-// Lugares (cercas do Traccar) na aba Alertas. Criar/editar abre o mapa em /geofences.
+// Lugares na aba Alertas. Criar/editar abre o mapa de Lugares (/geofences).
 const PlacesList = () => {
   const t = useTranslation();
   const navigate = useNavigate();
   const readonly = useRestriction('readonly');
-  const places = Object.values(useSelector((state) => state.geofences.items)).sort((a, b) =>
-    (a.name || '').localeCompare(b.name || ''),
-  );
-
-  const describe = (place) => {
-    const circle = parseCircle(place.area);
-    return circle
-      ? t('alertsPlaceRadius').replace('{radius}', formatDistance(circle.radius))
-      : t('alertsPlaceDrawn');
-  };
-
-  const addButton = !readonly && (
-    <Button
-      variant="contained"
-      disableElevation
-      fullWidth
-      startIcon={<AddIcon />}
-      onClick={() => navigate('/geofences?new=1')}
-      sx={{ minHeight: 48, mb: 3 }}
-    >
-      {t('sharedCreateGeofence')}
-    </Button>
-  );
+  const places = usePlaces();
 
   if (!places.length) {
     return (
@@ -54,18 +29,23 @@ const PlacesList = () => {
 
   return (
     <>
-      {addButton}
-      <ListCard title={t('sharedGeofences')}>
-        {places.map((place) => (
-          <ListRow
-            key={place.id}
-            icon={<PlaceIcon />}
-            title={place.name}
-            description={describe(place)}
-            onClick={() => navigate(`/geofences?id=${place.id}`)}
-          />
-        ))}
-      </ListCard>
+      {!readonly && (
+        <Button
+          variant="contained"
+          disableElevation
+          fullWidth
+          startIcon={<AddIcon />}
+          onClick={() => navigate('/geofences?new=1')}
+          sx={{ minHeight: 48, mb: 3 }}
+        >
+          {t('sharedCreateGeofence')}
+        </Button>
+      )}
+      <GeofencesList
+        title={t('sharedGeofences')}
+        places={places}
+        onSelect={(place) => navigate(`/geofences?id=${place.id}`)}
+      />
     </>
   );
 };
