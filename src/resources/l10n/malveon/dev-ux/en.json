@@ -4,5 +4,18 @@
   "uxStatusOffline": "No signal",
   "uxStatusNoData": "Waiting for first signal",
   "uxUnderConstructionTitle": "Under construction",
-  "uxUnderConstructionText": "This screen is being prepared for the new version of Malveon."
+  "uxUnderConstructionText": "This screen is being prepared for the new version of Malveon.",
+  "uxNavMap": "Map",
+  "uxNavHistory": "History",
+  "uxNavAlerts": "Alerts",
+  "uxNavAccount": "Account",
+  "uxNavAdmin": "Admin",
+  "uxLoginTagline": "Your scooter, always in sight.",
+  "uxLoginError": "Wrong email or password. Please check and try again.",
+  "uxLoginConnectionError": "We could not connect. Check your internet and try again.",
+  "uxLoginForgot": "Forgot my password",
+  "uxLoginForgotMessage": "Hi! I forgot the password of my Malveon account.",
+  "uxLoginLanguage": "Language",
+  "uxLoginNoAccount": "No account yet?",
+  "loginRegister": "Create account"
 }

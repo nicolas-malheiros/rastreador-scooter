@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  useMediaQuery,
-  Select,
-  MenuItem,
-  FormControl,
+  Alert,
+  Box,
   Button,
-  TextField,
-  Link,
-  Snackbar,
   IconButton,
+  Link,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Snackbar,
+  TextField,
   Tooltip,
+  Typography,
 } from '@mui/material';
 import CountryFlag from 'react-country-flag';
-import { makeStyles } from 'tss-react/mui';
 import CloseIcon from '@mui/icons-material/Close';
 import VpnLockIcon from '@mui/icons-material/VpnLock';
 import QrCode2Icon from '@mui/icons-material/QrCode2';
-import { useTheme } from '@mui/material/styles';
+import TranslateIcon from '@mui/icons-material/Translate';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { sessionActions } from '../store';
@@ -33,60 +35,33 @@ import LogoImage from './LogoImage';
 import { useCatch } from '../reactHelper';
 import QrCodeDialog from '../common/components/QrCodeDialog';
 import PasswordField from '../common/components/PasswordField';
+import { SUPPORT_WHATSAPP } from '../admin/plans';
 
-const useStyles = makeStyles()((theme) => ({
-  options: {
-    position: 'fixed',
-    top: theme.spacing(2),
-    right: theme.spacing(2),
-    display: 'flex',
-    flexDirection: 'row',
-    gap: theme.spacing(1),
-  },
-  container: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: theme.spacing(2),
-  },
-  extraContainer: {
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: theme.spacing(4),
-    marginTop: theme.spacing(2),
-  },
-  registerButton: {
-    minWidth: 'unset',
-  },
-  link: {
-    cursor: 'pointer',
-  },
-  flag: {
-    marginRight: theme.spacing(1),
-  },
-}));
+// Destino depois do login. Nunca volta para uma tela de autenticação (achado 16: depois de
+// "Sair", o App gravava /login como destino e o login seguinte ficava preso em /login).
+const AUTH_PATHS = /^\/(login|register|reset-password|change-server)(\/|\?|$)/;
+export const takePostLoginTarget = () => {
+  const target = window.sessionStorage.getItem('postLogin');
+  window.sessionStorage.removeItem('postLogin');
+  return target && target.startsWith('/') && !AUTH_PATHS.test(target) ? target : '/';
+};
 
 const LoginPage = () => {
-  const { classes } = useStyles();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const theme = useTheme();
   const t = useTranslation();
 
   const { languages, language, setLocalLanguage } = useLocalization();
-  const languageList = Object.entries(languages).map((values) => ({
-    code: values[0],
-    country: values[1].country,
-    name: values[1].name,
-  }));
 
-  const [failed, setFailed] = useState(false);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [email, setEmail] = usePersistedState('loginEmail', '');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [showServerTooltip, setShowServerTooltip] = useState(false);
   const [showQr, setShowQr] = useState(false);
+  const [languageAnchor, setLanguageAnchor] = useState(null);
 
   const registrationEnabled = useSelector((state) => state.session.server.registration);
   const languageEnabled = useSelector((state) => {
@@ -104,9 +79,12 @@ const LoginPage = () => {
   const [announcementShown, setAnnouncementShown] = useState(false);
   const announcement = useSelector((state) => state.session.server.announcement);
 
-  const handlePasswordLogin = async (event) => {
-    event.preventDefault();
-    setFailed(false);
+  const canSubmit = email && password && (!codeEnabled || code) && !submitting;
+
+  const handlePasswordLogin = async () => {
+    if (!canSubmit) return;
+    setError(null);
+    setSubmitting(true);
     try {
       const query = `email=${encodeURIComponent(email)}&password=${encodeURIComponent(password)}`;
       const response = await fetch('/api/session', {
@@ -117,17 +95,17 @@ const LoginPage = () => {
         const user = await response.json();
         generateLoginToken();
         dispatch(sessionActions.updateUser(user));
-        const target = window.sessionStorage.getItem('postLogin') || '/';
-        window.sessionStorage.removeItem('postLogin');
-        navigate(target, { replace: true });
+        navigate(takePostLoginTarget(), { replace: true });
       } else if (response.status === 401 && response.headers.get('WWW-Authenticate') === 'TOTP') {
         setCodeEnabled(true);
       } else {
-        throw Error(await response.text());
+        setError('credentials');
+        setPassword('');
       }
     } catch {
-      setFailed(true);
-      setPassword('');
+      setError('connection');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -136,7 +114,7 @@ const LoginPage = () => {
     if (response.ok) {
       const user = await response.json();
       dispatch(sessionActions.updateUser(user));
-      navigate('/');
+      navigate(takePostLoginTarget(), { replace: true });
     } else if (response.status === 401) {
       nativePostMessage('logout');
     }
@@ -147,6 +125,15 @@ const LoginPage = () => {
 
   const handleOpenIdLogin = () => {
     document.location = '/api/session/openid/auth';
+  };
+
+  const handleForgot = () => {
+    if (emailEnabled) {
+      navigate('/reset-password');
+    } else {
+      const text = encodeURIComponent(t('uxLoginForgotMessage'));
+      window.open(`https://wa.me/${SUPPORT_WHATSAPP}?text=${text}`, '_blank', 'noopener');
+    }
   };
 
   useEffect(() => nativePostMessage('authentication'), []);
@@ -165,10 +152,22 @@ const LoginPage = () => {
   }, []);
 
   return (
-    <LoginLayout>
-      <div className={classes.options}>
+    <LoginLayout onSubmit={handlePasswordLogin}>
+      <Box
+        sx={{
+          position: 'fixed',
+          top: 'calc(12px + env(safe-area-inset-top, 0px))',
+          right: 12,
+          display: 'flex',
+          gap: 0.5,
+        }}
+      >
         {nativeEnvironment && changeEnabled && (
-          <IconButton color="primary" onClick={() => navigate('/change-server')}>
+          <IconButton
+            aria-label={t('settingsServer')}
+            onClick={() => navigate('/change-server')}
+            sx={{ color: 'text.secondary' }}
+          >
             <Tooltip
               title={`${t('settingsServer')}: ${window.location.hostname}`}
               open={showServerTooltip}
@@ -178,46 +177,81 @@ const LoginPage = () => {
             </Tooltip>
           </IconButton>
         )}
-        {!nativeEnvironment && (
-          <IconButton color="primary" onClick={() => setShowQr(true)}>
+        {nativeEnvironment && (
+          <IconButton
+            aria-label="QR"
+            onClick={() => setShowQr(true)}
+            sx={{ color: 'text.secondary' }}
+          >
             <QrCode2Icon />
           </IconButton>
         )}
         {languageEnabled && (
-          <FormControl>
-            <Select value={language} onChange={(e) => setLocalLanguage(e.target.value)}>
-              {languageList.map((it) => (
-                <MenuItem key={it.code} value={it.code}>
-                  <span className={classes.flag}>
-                    <CountryFlag countryCode={it.country} svg />
-                  </span>
-                  {it.name}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <Tooltip title={t('uxLoginLanguage')}>
+            <IconButton
+              aria-label={t('uxLoginLanguage')}
+              onClick={(event) => setLanguageAnchor(event.currentTarget)}
+              sx={{ color: 'text.secondary' }}
+            >
+              <TranslateIcon />
+            </IconButton>
+          </Tooltip>
         )}
-      </div>
-      <div className={classes.container}>
-        {useMediaQuery(theme.breakpoints.down('lg')) && (
-          <LogoImage color={theme.palette.primary.main} />
+      </Box>
+      <Menu
+        anchorEl={languageAnchor}
+        open={Boolean(languageAnchor)}
+        onClose={() => setLanguageAnchor(null)}
+        slotProps={{ paper: { sx: { maxHeight: 360 } } }}
+      >
+        {Object.entries(languages).map(([code, it]) => (
+          <MenuItem
+            key={code}
+            selected={code === language}
+            onClick={() => {
+              setLocalLanguage(code);
+              setLanguageAnchor(null);
+            }}
+          >
+            <ListItemIcon>
+              <CountryFlag countryCode={it.country} svg />
+            </ListItemIcon>
+            <ListItemText>{it.name}</ListItemText>
+          </MenuItem>
+        ))}
+      </Menu>
+
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 4 }}>
+        <LogoImage size={52} />
+        <Typography color="text.secondary" sx={{ mt: 2, textAlign: 'center' }}>
+          {t('uxLoginTagline')}
+        </Typography>
+      </Box>
+
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {error && (
+          <Alert severity="error" variant="filled" sx={{ borderRadius: 3 }}>
+            {error === 'connection' ? t('uxLoginConnectionError') : t('uxLoginError')}
+          </Alert>
         )}
         {!openIdForced && (
           <>
             <TextField
               required
-              error={failed}
+              size="medium"
+              error={error === 'credentials'}
               label={t('userEmail')}
               name="email"
+              type="email"
               value={email}
               autoComplete="email"
               autoFocus={!email}
               onChange={(e) => setEmail(e.target.value)}
-              helperText={failed && 'Invalid username or password'}
             />
             <PasswordField
               required
-              error={failed}
+              size="medium"
+              error={error === 'credentials'}
               label={t('userPassword')}
               name="password"
               value={password}
@@ -228,55 +262,57 @@ const LoginPage = () => {
             {codeEnabled && (
               <TextField
                 required
-                error={failed}
+                size="medium"
                 label={t('loginTotpCode')}
                 name="code"
                 value={code}
                 type="number"
+                autoFocus
                 onChange={(e) => setCode(e.target.value)}
               />
             )}
-            <Button
-              onClick={handlePasswordLogin}
-              type="submit"
-              variant="contained"
-              color="secondary"
-              disabled={!email || !password || (codeEnabled && !code)}
-            >
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: -1 }}>
+              <Link
+                component="button"
+                type="button"
+                onClick={handleForgot}
+                underline="hover"
+                sx={{ fontWeight: 600, fontSize: '0.875rem', py: 1 }}
+              >
+                {t('uxLoginForgot')}
+              </Link>
+            </Box>
+            <Button type="submit" variant="contained" size="large" fullWidth disabled={!canSubmit}>
               {t('loginLogin')}
             </Button>
           </>
         )}
         {openIdEnabled && (
-          <Button onClick={() => handleOpenIdLogin()} variant="contained" color="secondary">
+          <Button
+            onClick={handleOpenIdLogin}
+            variant={openIdForced ? 'contained' : 'outlined'}
+            size="large"
+            fullWidth
+          >
             {t('loginOpenId')}
           </Button>
         )}
-        {!openIdForced && (
-          <div className={classes.extraContainer}>
-            {registrationEnabled && (
-              <Link
-                onClick={() => navigate('/register')}
-                className={classes.link}
-                underline="none"
-                variant="caption"
-              >
-                {t('loginRegister')}
-              </Link>
-            )}
-            {emailEnabled && (
-              <Link
-                onClick={() => navigate('/reset-password')}
-                className={classes.link}
-                underline="none"
-                variant="caption"
-              >
-                {t('loginReset')}
-              </Link>
-            )}
-          </div>
+        {!openIdForced && registrationEnabled && (
+          <Typography color="text.secondary" sx={{ textAlign: 'center', mt: 1 }}>
+            {t('uxLoginNoAccount')}{' '}
+            <Link
+              component="button"
+              type="button"
+              onClick={() => navigate('/register')}
+              underline="hover"
+              sx={{ fontWeight: 600, verticalAlign: 'baseline' }}
+            >
+              {t('loginRegister')}
+            </Link>
+          </Typography>
         )}
-      </div>
+      </Box>
+
       <QrCodeDialog open={showQr} onClose={() => setShowQr(false)} />
       <Snackbar
         open={!!announcement && !announcementShown}
