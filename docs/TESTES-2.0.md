@@ -79,11 +79,37 @@ Marcar por tela (Login, Mapa, Sheet, Histórico, Alertas, Lugares, Conta, Admin,
 
 Branch integrada: `npm run lint` (zero warnings): [ ] · `npm run build`: [ ]
 
+## Resultados parciais (branch `2.0-integracao`, HEAD 83e486ae, merge `747b2906`)
+
+Executado até agora só em **375×812, admin, Chrome do painel** (toque emulado por eventos de ponteiro; o drag do mouse da ferramenta não gera `pointermove` intermediário, então os arrastes foram feitos com `PointerEvent` sintético). Nada ainda em 360×640, 768×1024, 1280×800, 1440×900.
+
+- `npm run lint`: verde (zero warnings). `npm run build`: verde (PWA com 317 entradas; só o aviso padrão de tamanho de chunk).
+- T1 ok: erro "E-mail ou senha incorretos. Confira e tente de novo." com senha errada; Enter envia; entra no mapa; sem "ENTERPRISE SAAS" nem QR; sem rolagem horizontal.
+- T3 ok: scooter selecionada, sheet em meia altura, sem mapa-múndi.
+- T4 ok (375): tocar na alça vai a "cheia"; arraste para baixo a partir da cheia encaixa em "recolhida"; na recolhida o marcador fica visível. Na cheia (92%) o marcador fica atrás do sheet (ver B3).
+- T5 parcial: marcador, sheet e Histórico concordam ("Em movimento · 41 km/h", "agora · 13:40"). Posição antiga ainda não testada.
+- T6 parcial: "Como chegar" e "Compartilhar" aparecem; "Bloquear" não aparece (a scooter OsmAnd local não suporta comandos, então o botão some conforme o plano). Fluxo de bloqueio não testável neste ambiente (ver Observações).
+- T8 parcial ok: Hoje (resumo, linha do tempo, "Ver trajeto do dia"), Ontem ("Sem viagens neste dia", com texto amigável), tocar numa viagem abre o replay com player e mapa. Replay: título truncado (B4).
+- T9 parcial: feed em linguagem amigável com ícones; interruptor "A scooter for ligada" cria `ignitionOn:web` em `/api/notifications` e desligar remove. Badge/evento ao vivo ainda não testado.
+- T11 parcial: Conta mostra Perfil, Trocar senha, Aparência, suporte, Modo administrador, Sair; trocar para Escuro muda o tema sem recarregar. Nome/senha não testados.
+- T13 parcial: `/admin` (hub com KPIs) e `/admin/clients` (filtros, cartões) carregam sem rolagem horizontal em 375.
+- Console em todas as telas visitadas: sem erros do app. Os únicos `404`/`401` são `GET /api/session` antes do login e o `401` da senha errada (comportamento normal do Traccar).
+
 ## Bugs
 
 Formato: `B<n> [dono] título` · severidade · passos · esperado vs obtido · arquivo · print.
 
-_(nenhum registrado ainda)_
+- **B1 [dev-mobile] Resumo do dia no Histórico corta o valor** · baixa · 375×812, `/history`, Hoje · esperado "1 h 20 min" completo · obtido "1 h 20 ..." truncado no cartão de resumo · `src/history/*` (resumo do dia).
+- **B2 [dev-mobile] Frase de status no sheet recolhido/meia truncada** · baixa · 375×812, selecionar a scooter · esperado "Em movimento · 41 km/h" inteiro · obtido "Em movimento · 41 ..." (barra de bateria e botão fechar ocupam a linha) · `src/main/VehicleSheet.jsx`.
+- **B3 [dev-mobile] Sheet cheio esconde o marcador** · baixa · 375×812, tocar na alça até "cheia" · esperado marcador sempre visível (plano 4.2 T4) · obtido só sobra uma faixa do mapa com a atribuição; o marcador fica atrás do sheet. Pelo plano a cheia é ~92%, então pode ser aceito: decisão do tech-lead · `src/common/components/BottomSheet.jsx`.
+- **B4 [dev-mobile] Título do replay truncado** · baixa · 375×812, abrir viagem · "Trajeto · Scooter ..." cortado · `src/history/*` (replay).
+- **B5 [dev-front] Endereço do sheet aparece como coordenadas** · baixa/ambiente · `GET /api/server/geocode` responde `204` no Traccar local (sem geocoder), então o sheet mostra "-26.91650°, -49.06220°". Já o Histórico mostra endereços (ex.: "300 Rua Paraguai, ...", com o número na frente: formato do endereço vindo do relatório). Confirmar com geocoder ligado e decidir o texto de fallback · `src/common/components/AddressValue.jsx`.
+
+## Observações / limitações do ambiente
+
+- Traccar local sem geocoder (204) e a "Scooter de teste" OsmAnd não aceita comandos: T6 Bloquear não pôde ser exercitado; checar só a ausência do botão e a linha discreta no fim do sheet.
+- "Cliente Vencido" no seed aparece como Ativo, vencimento 03/01/2027: alguém renovou durante os testes das frentes (dados do Traccar local são compartilhados). Para o T13 de suspender/renovar, ajustar `expirationTime` antes.
+- A ferramenta de drag do painel não emite movimentos intermediários; arrastes do sheet foram validados com eventos de ponteiro sintéticos.
 
 ## Resumo final
 
