@@ -1,1 +1,19 @@
-{}
+{
+  "mapLayers": "Camadas do mapa",
+  "mapMyLocation": "Minha localização",
+  "mapCenterScooter": "Centralizar na scooter",
+  "mapLocationError": "Não foi possível obter sua localização. Verifique a permissão de localização do navegador.",
+  "homeMyScooters": "Minhas scooters",
+  "homeScooterList": "Suas scooters",
+  "homeSearchPlaceholder": "Buscar scooter",
+  "homeSearchClear": "Limpar busca",
+  "homeBattery": "Bateria",
+  "homeStatusMovingSpeed": "Em movimento · {speed}",
+  "homeStatusStoppedFor": "Parada há {duration}",
+  "homeStatusOfflineSince": "Sem sinal desde {when}",
+  "homeEmptyTitle": "Nenhuma scooter por aqui ainda",
+  "homeEmptyText": "Assim que a sua scooter for ativada, ela aparece aqui no mapa. Alguma dúvida? Fale com a gente.",
+  "homeEmptyAction": "Falar com o suporte",
+  "homeEmptySupportMessage": "Olá! Ainda não vejo a minha scooter no app da Malveon. Podem me ajudar?",
+  "deviceTitle": "Scooter"
+}

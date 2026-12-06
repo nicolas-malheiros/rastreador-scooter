@@ -1,35 +1,21 @@
-import { useEffect, useReducer } from 'react';
-import { useDispatch } from 'react-redux';
 import { Box } from '@mui/material';
-import { devicesActions } from '../store';
-import { useAsyncTask } from '../reactHelper';
 import DeviceRow from './DeviceRow';
-import fetchOrThrow from '../common/util/fetchOrThrow';
+import useNow from './home/useNow';
 
+// Lista de scooters da coluna do desktop. Os dispositivos já vêm do SocketController; a busca
+// duplicada de /api/devices que existia aqui saiu (achado 33).
 const DeviceList = ({ devices }) => {
-  const dispatch = useDispatch();
-
-  const [, forceUpdate] = useReducer((x) => x + 1, 0);
-
-  useEffect(() => {
-    const interval = setInterval(forceUpdate, 60000);
-    return () => {
-      clearInterval(interval);
-    };
-  }, []);
-
-  useAsyncTask(
-    async ({ signal }) => {
-      const response = await fetchOrThrow('/api/devices', { signal });
-      dispatch(devicesActions.refresh(await response.json()));
-    },
-    [dispatch],
-  );
+  const now = useNow();
 
   return (
-    <Box sx={{ flexGrow: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', pb: 2 }}>
-      {devices.map((device, index) => (
-        <DeviceRow key={device.id} index={index} devices={devices} />
+    <Box
+      component="ul"
+      sx={{ listStyle: 'none', m: 0, p: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}
+    >
+      {devices.map((device) => (
+        <Box component="li" key={device.id}>
+          <DeviceRow device={device} now={now} />
+        </Box>
       ))}
     </Box>
   );

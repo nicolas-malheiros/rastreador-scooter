@@ -135,10 +135,10 @@ export const geometryToArea = (geometry) => {
   return stringify(reverseCoordinates(normalized));
 };
 
-export const findFonts = (map) => {
+export const findFonts = (map, weight) => {
   const { glyphs } = map.getStyle();
   if (glyphs.startsWith('https://tiles.openfreemap.org')) {
-    return ['Noto Sans Regular'];
+    return [weight === 'bold' ? 'Noto Sans Bold' : 'Noto Sans Regular'];
   }
   if (glyphs.startsWith('https://api.os.uk')) {
     return ['Source Sans Pro Regular'];
