@@ -10,6 +10,7 @@ import PersonOutlineIcon from '@mui/icons-material/PersonOutlineOutlined';
 import AdminPanelSettingsIcon from '@mui/icons-material/AdminPanelSettings';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import { useManager, useRestriction } from '../util/permissions';
+import { selectUnreadAlertsCount } from '../../store/events';
 
 // Seção ativa a partir da URL. 'admin' = Modo administrador (barra inferior escondida).
 export const sectionFromPath = (pathname, userId) => {
@@ -27,7 +28,7 @@ const useAppNavigation = () => {
   const navigate = useNavigate();
   const userId = useSelector((state) => state.session.user?.id);
   const socket = useSelector((state) => state.session.socket);
-  const alertCount = useSelector((state) => state.events.items.length);
+  const alertCount = useSelector(selectUnreadAlertsCount);
   const disableReports = useRestriction('disableReports');
   const manager = useManager();
 
