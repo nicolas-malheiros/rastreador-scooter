@@ -82,7 +82,12 @@ const NavRail = () => {
       <ButtonBase
         onClick={() => go('map')}
         aria-label="Malveon"
-        sx={{ borderRadius: `${malveon.radius.control}px`, mb: 2 }}
+        sx={{
+          borderRadius: `${malveon.radius.control}px`,
+          mb: 2,
+          minWidth: malveon.spacing.touchTarget,
+          minHeight: malveon.spacing.touchTarget,
+        }}
       >
         <MalveonMark size={40} />
       </ButtonBase>
