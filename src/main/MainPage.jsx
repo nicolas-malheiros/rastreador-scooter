@@ -4,7 +4,6 @@ import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
 import DeviceList from './DeviceList';
-import BottomMenu from '../common/components/BottomMenu';
 import VehicleSheet from './VehicleSheet';
 import { devicesActions } from '../store';
 import useFilter from './useFilter';
@@ -21,23 +20,16 @@ const MainMap = lazy(() => import('./MainMap'));
 // Coluna esquerda do desktop (painel da scooter ou lista).
 const PANEL_WIDTH = 380;
 const PANEL_MARGIN = 12;
+// No desktop o MainPage já começa à direita do NavRail (a página do App é o containing block),
+// então o recuo do mapa é só a coluna: o trilho não cobre o mapa.
+const DESKTOP_PADDING_LEFT = PANEL_WIDTH + PANEL_MARGIN * 2;
 // Busca só aparece a partir de tantas scooters.
 const SEARCH_MIN_DEVICES = 4;
 // Sheet acima desta fração da tela: os botões do mapa somem (ficariam no meio do conteúdo).
 const CONTROLS_MAX_SHEET_RATIO = 0.55;
 
-// TEMPORÁRIO até o VehicleSheet novo (dev-mobile): o sheet atual é `position: fixed` e ignora
-// `variant`. Estas regras o encaixam na coluna do desktop. Com o sheet novo (variant="panel" sem
-// position fixed) elas não têm efeito e podem sair.
-const legacyPanelSx = {
-  '& > .MuiPaper-root': {
-    position: 'static !important',
-    width: '100% !important',
-    maxHeight: 'none !important',
-    boxShadow: 'none !important',
-    borderRadius: '0 !important',
-  },
-};
+// O aviso de assinatura não ocupa espaço quando não há nada a avisar.
+const bannerSlotSx = { pointerEvents: 'auto', '&:empty': { display: 'none' } };
 
 const MainPage = () => {
   const dispatch = useDispatch();
@@ -74,24 +66,18 @@ const MainPage = () => {
   const onSelect = useCallback((id) => dispatch(devicesActions.selectId(id)), [dispatch]);
   const onClose = useCallback(() => dispatch(devicesActions.selectId(null)), [dispatch]);
 
-  // Altura do sheet pelo contrato 3.8 (onHeightChange). Enquanto o sheet atual não a informa,
-  // mede o elemento dele (TEMPORÁRIO, sai com o VehicleSheet novo).
-  const [reportedSheetHeight, setReportedSheetHeight] = useState(null);
-  const sheetWrapperRef = useRef(null);
-  const measuredSheetHeight = useElementHeight(sheetWrapperRef, {
-    enabled: !desktop && reportedSheetHeight == null,
-    firstChild: true,
-  });
-  const sheetHeight = desktop || !selectedId ? 0 : (reportedSheetHeight ?? measuredSheetHeight);
+  // Altura visível do sheet (contrato 3.8), acima da barra de abas: vira o padding do mapa.
+  const [sheetReportedHeight, setSheetReportedHeight] = useState(0);
+  const sheetHeight = desktop || !selectedId ? 0 : sheetReportedHeight;
 
+  // Topo do celular: busca, fileira de avatares e aviso de assinatura (medido para o padding).
   const topBarRef = useRef(null);
-  const showTopBar = !desktop && (showSearch || deviceCount >= 2);
-  const topBarHeight = useElementHeight(topBarRef, { enabled: showTopBar });
+  const topBarHeight = useElementHeight(topBarRef, { enabled: !desktop });
 
   const padding = useMemo(
     () =>
       desktop
-        ? { top: 0, right: 0, bottom: 0, left: PANEL_WIDTH + PANEL_MARGIN * 2 }
+        ? { top: 0, right: 0, bottom: 0, left: DESKTOP_PADDING_LEFT }
         : { top: topBarHeight, right: 0, bottom: sheetHeight, left: 0 },
     [desktop, topBarHeight, sheetHeight],
   );
@@ -113,9 +99,7 @@ const MainPage = () => {
         </Suspense>
       </Box>
 
-      <SubscriptionBanner />
-
-      {showTopBar && (
+      {!desktop && (
         <Box
           ref={topBarRef}
           sx={{
@@ -142,12 +126,14 @@ const MainPage = () => {
               onSelect={onSelect}
             />
           )}
+          <Box sx={bannerSlotSx}>
+            <SubscriptionBanner />
+          </Box>
         </Box>
       )}
 
       {desktop && (
-        <Paper
-          elevation={0}
+        <Box
           sx={{
             position: 'absolute',
             top: PANEL_MARGIN,
@@ -157,55 +143,65 @@ const MainPage = () => {
             zIndex: 6,
             display: 'flex',
             flexDirection: 'column',
-            overflow: 'hidden',
-            borderRadius: `${malveon.radius.card}px`,
-            boxShadow: malveon.shadow.lg,
-            backgroundImage: 'none',
+            gap: 1.5,
           }}
         >
-          {selectedId ? (
-            <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', ...legacyPanelSx }}>
-              <VehicleSheet
-                deviceId={selectedId}
-                variant="panel"
-                onClose={onClose}
-                onHeightChange={setReportedSheetHeight}
-              />
-            </Box>
-          ) : (
-            <>
-              <Box
-                sx={{ px: 2.5, pt: 2.5, pb: 1, display: 'flex', flexDirection: 'column', gap: 1.5 }}
+          <Box sx={bannerSlotSx}>
+            <SubscriptionBanner />
+          </Box>
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            {selectedId ? (
+              <VehicleSheet deviceId={selectedId} variant="panel" onClose={onClose} />
+            ) : (
+              <Paper
+                elevation={0}
+                sx={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  borderRadius: `${malveon.radius.card}px`,
+                  boxShadow: malveon.shadow.lg,
+                  backgroundImage: 'none',
+                }}
               >
-                <Typography
-                  component="h1"
+                <Box
                   sx={{
-                    fontSize: malveon.typography.size.lg,
-                    fontWeight: malveon.typography.weight.bold,
+                    px: 2.5,
+                    pt: 2.5,
+                    pb: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
                   }}
                 >
-                  {t('homeMyScooters')}
-                </Typography>
-                {search}
-              </Box>
-              <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-                <DeviceList devices={filteredDevices} />
-              </Box>
-            </>
-          )}
-          <BottomMenu />
-        </Paper>
+                  <Typography
+                    component="h1"
+                    sx={{
+                      fontSize: malveon.typography.size.lg,
+                      fontWeight: malveon.typography.weight.bold,
+                    }}
+                  >
+                    {t('homeMyScooters')}
+                  </Typography>
+                  {search}
+                </Box>
+                <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                  <DeviceList devices={filteredDevices} />
+                </Box>
+              </Paper>
+            )}
+          </Box>
+        </Box>
       )}
 
       {!desktop && (
-        <div ref={sheetWrapperRef}>
-          <VehicleSheet
-            deviceId={selectedId}
-            variant="sheet"
-            onClose={onClose}
-            onHeightChange={setReportedSheetHeight}
-          />
-        </div>
+        <VehicleSheet
+          deviceId={selectedId}
+          variant="sheet"
+          onClose={onClose}
+          onHeightChange={setSheetReportedHeight}
+        />
       )}
 
       {empty && (
@@ -215,7 +211,7 @@ const MainPage = () => {
             top: 0,
             bottom: 0,
             right: 0,
-            left: desktop ? PANEL_WIDTH + PANEL_MARGIN * 2 : 0,
+            left: desktop ? DESKTOP_PADDING_LEFT : 0,
             zIndex: 5,
             display: 'flex',
             alignItems: 'center',
