@@ -35,7 +35,9 @@ $headers = @{ Authorization = "Basic $pair" }
 function Invoke-Api($Method, $Path, $Body) {
   $p = @{ Method = $Method; Uri = "$base$Path"; Headers = $headers; ContentType = 'application/json' }
   if ($Body) { $p.Body = ($Body | ConvertTo-Json -Depth 5) }
-  Invoke-RestMethod @p
+  $r = Invoke-WebRequest @p -UseBasicParsing
+  # ConvertFrom-Json (PS 7) desenrola arrays; Invoke-RestMethod devolvia o array como um objeto so
+  if ($r.Content) { $r.Content | ConvertFrom-Json }
 }
 
 function Send-Osmand($Id, $Lat, $Lon, $SpeedKnots, [long]$Ts, $Ignition = 'true', $Bearing = 45) {

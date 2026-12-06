@@ -2,7 +2,7 @@
 
 Roteiro: `docs/PLANO-2.0.md`, seção 4. Testador: worktree `testador`, branch `2.0-testador`.
 Ambiente: Traccar LOCAL (8083, OsmAnd 5056), front em http://localhost:3005. Nunca produção.
-Status: **esqueleto preparado; nenhum teste executado** (aguardando "branch integrada pronta").
+Status: **rodada 1 concluída (parcial)** na branch integrada `2.0-integracao` (HEAD 83e486ae). O que não foi coberto está como "não testado".
 
 ## Preparação
 
@@ -44,23 +44,23 @@ Credenciais de teste: topo de `scripts/seed-dev.ps1`. Clientes: ativo@, vencendo
 
 | # | Fluxo | Perfil | Viewport | Resultado | Evidência | Bug / dono |
 |---|---|---|---|---|---|---|
-| T1 | Login errado/certo; Enter envia; sem "ENTERPRISE SAAS"/QR | qualquer | | | | |
-| T2 | Sair e entrar com outra conta sem recarregar | admin → cliente | | | | |
-| T3 | Abrir o app: scooter centralizada, sheet em meia altura | admin (1 scooter) | | | | |
-| T4 | Arrastar sheet (recolhida/meia/cheia), alça, rolar cheia | admin | | | | |
-| T5 | Status: posição antiga e posição nova em movimento | admin | | | | |
-| T6 | Como chegar / Compartilhar / Bloquear (só "Scooter de teste") | admin | | | | |
-| T7 | Cliente sem scooter: empty state com suporte | cliente | | | | |
-| T8 | Histórico: Hoje, Ontem, dia vazio, viagem, replay | qualquer | | | | |
-| T9 | Alertas: feed vazio, evento, badge, interruptor | qualquer | | | | |
-| T10 | Lugares: criar, editar raio, apagar | qualquer | | | | |
-| T11 | Conta: nome, senha de teste, tema, Sair | qualquer | | | | |
-| T12 | Rotas técnicas por URL redirecionam para `/` | cliente | | | | |
-| T13 | Modo administrador: Clientes, Relatórios, Config. avançadas | admin | | | | |
-| T14 | 2+ scooters: avatares, trocar seleção, câmera | admin | | | | |
-| T15 | PWA: instalar, offline, atualização | qualquer | | | | |
+| T1 | Login errado/certo; Enter envia; sem "ENTERPRISE SAAS"/QR | qualquer | 375 (escuro) | ok | Erro "E-mail ou senha incorretos. Confira e tente de novo."; Enter envia; entra no mapa; sem ENTERPRISE SAAS/QR | — |
+| T2 | Sair e entrar com outra conta sem recarregar | admin → cliente | 375 | ok | Sair → login como outra conta sem recarregar → cai direto no mapa (cliente e depois admin) | — |
+| T3 | Abrir o app: scooter centralizada, sheet em meia altura | admin (1 scooter) | 375, 768, 1280 | ok | Scooter selecionada, sheet em meia altura (painel no desktop), sem mapa-múndi | — |
+| T4 | Arrastar sheet (recolhida/meia/cheia), alça, rolar cheia | admin | 375 | parcial ok | Alça abre a cheia; arrasto sintético da cheia vai à recolhida; mapa com padding na recolhida/meia; na cheia o marcador fica atrás (B3) | B3 [dev-mobile] |
+| T5 | Status: posição antiga e posição nova em movimento | admin | 375 | ok | "Scooter sem sinal": "Parada há 3 h", sem velocidade nem ignição; "Scooter de teste" em movimento concorda entre marcador, sheet e Histórico | — |
+| T6 | Como chegar / Compartilhar / Bloquear (só "Scooter de teste") | admin | 375 | parcial | Como chegar e Compartilhar presentes; Bloquear some e aparece "Este rastreador não aceita bloqueio remoto." (scooter OsmAnd não aceita comandos). Abrir Maps, copiar link e confirmação de bloqueio não testados | — |
+| T7 | Cliente sem scooter: empty state com suporte | cliente | 375 (escuro) | ok | "Nenhuma scooter por aqui ainda" + "Falar com o suporte", sem KPIs nem mapa-múndi | — |
+| T8 | Histórico: Hoje, Ontem, dia vazio, viagem, replay | qualquer | 375 | parcial ok | Hoje, Ontem ("Sem viagens neste dia"), viagem → replay com player; "Escolher dia" não testado | B1, B4 [dev-mobile] |
+| T9 | Alertas: feed vazio, evento, badge, interruptor | qualquer | 375 | parcial | Feed amigável; interruptor cria/remove `ignitionOn:web` no Traccar local. Badge ao vivo não verificado (sem notificação ativa o Traccar não empurra o evento) | — |
+| T10 | Lugares: criar, editar raio, apagar | qualquer | — | não testado | Lugares lista "Zona Segura" e tem "Novo lugar"; criar/editar raio/apagar não executados | — |
+| T11 | Conta: nome, senha de teste, tema, Sair | qualquer | 375 | parcial | Tema Escuro troca sem recarregar; Sair ok; Conta do cliente mostra "Minha assinatura"; trocar nome/senha não testados | — |
+| T12 | Rotas técnicas por URL redirecionam para `/` | cliente | 375 (cliente) | ok | `/settings/preferences`, `/settings/server`, `/reports/logs`, `/admin/clients`, `/admin` redirecionam para `/` | — |
+| T13 | Modo administrador: Clientes, Relatórios, Config. avançadas | admin | 375 | parcial | `/admin` e `/admin/clients` ok, sem rolagem horizontal; renovar/suspender, Relatórios avançados e Config. avançadas não testados | B6 |
+| T14 | 2+ scooters: avatares, trocar seleção, câmera | admin | 375, 768 | ok | 5 scooters: fileira de avatares, trocar seleção, câmera voa, marcador visível acima do sheet. Em 1280/1440 a fileira não existe (B7) | B7 [dev-front] |
+| T15 | PWA: instalar, offline, atualização | qualquer | — | não testado | PWA instalar/offline/atualização não executados (o build gerou o service worker) | — |
 
-Resultado: ok / falha / parcial / não testado. Evidência: caminho do print em `docs/screenshots/testes-2.0/`.
+Resultado: ok / falha / parcial / não testado. Evidência: o que foi observado (as capturas ficaram só na sessão do navegador, não versionadas).
 
 ## Checagens em toda tela
 
@@ -105,12 +105,21 @@ Formato: `B<n> [dono] título` · severidade · passos · esperado vs obtido · 
 - **B4 [dev-mobile] Título do replay truncado** · baixa · 375×812, abrir viagem · "Trajeto · Scooter ..." cortado · `src/history/*` (replay).
 - **B5 [dev-front] Endereço do sheet aparece como coordenadas** · baixa/ambiente · `GET /api/server/geocode` responde `204` no Traccar local (sem geocoder), então o sheet mostra "-26.91650°, -49.06220°". Já o Histórico mostra endereços (ex.: "300 Rua Paraguai, ...", com o número na frente: formato do endereço vindo do relatório). Confirmar com geocoder ligado e decidir o texto de fallback · `src/common/components/AddressValue.jsx`.
 
+- **B6 [dev-front-2 / dev-mobile / dev-ux] Alvos de toque abaixo de 44px** · baixa · 375, 360 e 768: chips Hoje/Ontem do Histórico 40px (dev-mobile); abas Atividade/Lugares/Avisos 42px, linhas de interruptor de Avisos 38px e seletor Sistema/Claro/Escuro 39px (dev-front-2); "Abrir menu" do Modo administrador 40px (dev-ux); no admin, filtros 24px e botões Renovar/Suspender 30px (dev-front-2, aceitável em ferramenta de trabalho). Plano 2.1 e 4.3 pedem ≥ 44px.
+- **B7 [dev-front] Sem seletor de scooter no desktop** · média · admin com 5 scooters, 1280×800 e 1440×900, painel aberto: não há fileira de avatares nem busca (nenhum botão "Scooter …" no DOM); trocar de scooter só clicando no marcador. No celular e no tablet a fileira existe. Esperado (plano 2.3): fileira no topo. Confirmar se é intencional · `src/main/MainPage.jsx`, `src/main/home/AvatarRow.jsx`.
+
 ## Observações / limitações do ambiente
 
 - Traccar local sem geocoder (204) e a "Scooter de teste" OsmAnd não aceita comandos: T6 Bloquear não pôde ser exercitado; checar só a ausência do botão e a linha discreta no fim do sheet.
 - "Cliente Vencido" no seed aparece como Ativo, vencimento 03/01/2027: alguém renovou durante os testes das frentes (dados do Traccar local são compartilhados). Para o T13 de suspender/renovar, ajustar `expirationTime` antes.
+- Cobertura: só 375 foi percorrido por fluxo; 360×640, 768×1024, 1280×800 e 1440×900 receberam a varredura de rolagem horizontal (sem rolagem nas 7 rotas, em todos) e o mapa principal. Tema claro só no Login e na Conta (375); o resto ficou em escuro. Falta: T10, T15, T6 (links), T9 badge, T11 nome/senha, T13 renovar/suspender/relatórios, "Escolher dia".
+- Console: sem erros do app em todas as telas (só o 404 de `GET /api/session` antes do login e o 401 da senha errada, normais do Traccar). Nenhum 4xx/5xx inesperado; chamadas só para o Traccar local e tiles.
+- Termos: nenhuma ocorrência de "dispositivo", "Hora GPS", "Atributos" ou "Desconhecido" na área do cliente; "Dispositivos" e "atributos" aparecem só no Modo administrador (permitido).
 - A ferramenta de drag do painel não emite movimentos intermediários; arrastes do sheet foram validados com eventos de ponteiro sintéticos.
 
 ## Resumo final
 
-_(preencher: fluxos ok / total, bugs por dono, bloqueios da entrega)_
+- Fluxos: **7 ok** (T1, T2, T3, T5, T7, T12, T14), **6 parciais** (T4, T6, T8, T9, T11, T13), **2 não testados** (T10, T15). Nenhuma falha bloqueante encontrada.
+- Bugs por dono: dev-mobile B1, B2, B3, B4 (baixos); dev-front B5 (baixo/ambiente) e B7 (médio); B6 (baixo) dividido entre dev-front-2, dev-mobile e dev-ux.
+- Bloqueia a entrega: nada confirmado. Falta rodar T10, T15, o restante de T6/T9/T11/T13, tema claro e os viewports 360/768/1280/1440 por fluxo. B7 precisa de decisão do tech-lead.
+- `npm run lint` e `npm run build` verdes na branch integrada.
