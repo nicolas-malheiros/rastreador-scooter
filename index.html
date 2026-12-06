@@ -18,18 +18,37 @@
     <link rel="stylesheet" href="/styles.css">
     <title>MALVEON Rastreamento</title>
     <style>
-      .loader {
-        position: fixed; inset: 0; margin: auto;
-        width: 40px; aspect-ratio: 1; box-sizing: content-box; animation: ll 1s infinite linear;
-        border-radius: 50%; border: 4px solid lightgray; border-right-color: #10b981;
+      :root { --malveon-bg-fallback: #f3f4f6; --malveon-track-fallback: rgba(15, 17, 21, 0.08); }
+      @media (prefers-color-scheme: dark) {
+        :root { --malveon-bg-fallback: #0f1115; --malveon-track-fallback: rgba(255, 255, 255, 0.08); }
       }
-      @keyframes ll {to{transform: rotate(1turn)}}
+      .loader {
+        position: fixed; inset: 0; z-index: 2000;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+        background: var(--malveon-bg, var(--malveon-bg-fallback));
+      }
+      .loader-mark { width: 56px; height: 56px; animation: lp 1.6s ease-in-out infinite; }
+      .loader-ring {
+        width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%;
+        border: 3px solid var(--malveon-track, var(--malveon-track-fallback));
+        border-top-color: var(--malveon-brand, #10b981);
+        animation: ll 0.9s infinite linear;
+      }
+      @keyframes ll { to { transform: rotate(1turn); } }
+      @keyframes lp { 50% { transform: scale(0.94); opacity: 0.85; } }
+      @media (prefers-reduced-motion: reduce) { .loader-mark, .loader-ring { animation-duration: 3s; } }
     </style>
   </head>
   <body>
     <noscript>Ative o JavaScript para usar o MALVEON.</noscript>
     <div id="root" class="root"></div>
-    <div class="loader"></div>
+    <div class="loader" role="progressbar" aria-label="Carregando">
+      <svg class="loader-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="14" fill="#10b981" style="fill: var(--malveon-brand, #10b981)" />
+        <path d="M13 33V15.5l11 11 11-11V33" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div class="loader-ring"></div>
+    </div>
     <script type="module" src="/src/index.jsx" onerror="alert('Erro ao carregar o aplicativo.')"></script>
   </body>
 </html>
