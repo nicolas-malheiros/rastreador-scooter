@@ -12,6 +12,7 @@ import {
   FormControlLabel,
   Typography,
 } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import { useTranslation } from '../../common/components/LocalizationProvider';
@@ -20,6 +21,8 @@ import { useTranslation } from '../../common/components/LocalizationProvider';
 // movimento, o bloqueio exige marcar explicitamente que o usuário entende o risco.
 const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onConfirm }) => {
   const t = useTranslation();
+  const theme = useTheme();
+  const { malveon } = theme;
   const [accepted, setAccepted] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
@@ -58,9 +61,13 @@ const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onCon
       onClose={handleClose}
       fullWidth
       maxWidth="xs"
-      slotProps={{ paper: { sx: { borderRadius: '24px', m: 2, width: 'calc(100% - 32px)' } } }}
+      slotProps={{
+        paper: {
+          sx: { borderRadius: `${malveon.radius.card}px`, m: 2, width: 'calc(100% - 32px)' },
+        },
+      }}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 800 }}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 700 }}>
         <Box
           sx={{
             width: 44,
@@ -69,8 +76,8 @@ const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onCon
             display: 'grid',
             placeItems: 'center',
             flexShrink: 0,
-            backgroundColor: locking ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)',
-            color: locking ? 'error.main' : 'primary.main',
+            backgroundColor: alpha(locking ? malveon.danger : malveon.brand.main, 0.15),
+            color: locking ? malveon.danger : malveon.brand.main,
           }}
         >
           {locking ? <LockIcon /> : <LockOpenIcon />}
@@ -87,7 +94,11 @@ const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onCon
           {locking ? t('vehicleLockMessage') : t('vehicleUnlockMessage')}
         </Typography>
         {needsRiskAck && (
-          <Alert severity="error" variant="filled" sx={{ mt: 2, borderRadius: '16px' }}>
+          <Alert
+            severity="error"
+            variant="filled"
+            sx={{ mt: 2, borderRadius: `${malveon.radius.control}px` }}
+          >
             {`${t('vehicleLockMovingWarning')} (${speedText})`}
           </Alert>
         )}
@@ -106,7 +117,10 @@ const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onCon
           />
         )}
         {error && (
-          <Alert severity="error" sx={{ mt: 2, borderRadius: '16px', wordBreak: 'break-word' }}>
+          <Alert
+            severity="error"
+            sx={{ mt: 2, borderRadius: `${malveon.radius.control}px`, wordBreak: 'break-word' }}
+          >
             {error}
           </Alert>
         )}
@@ -115,7 +129,7 @@ const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onCon
         <Button
           onClick={handleClose}
           disabled={sending}
-          sx={{ minHeight: 48, borderRadius: '16px', flex: 1 }}
+          sx={{ minHeight: 48, flex: 1 }}
           variant="outlined"
           color="inherit"
         >
@@ -126,7 +140,7 @@ const LockDialog = ({ open, kind, deviceName, moving, speedText, onCancel, onCon
           disabled={sending || (needsRiskAck && !accepted)}
           variant="contained"
           color={locking ? 'error' : 'primary'}
-          sx={{ minHeight: 48, borderRadius: '16px', flex: 1, fontWeight: 700 }}
+          sx={{ minHeight: 48, flex: 1, fontWeight: 700 }}
           startIcon={sending ? <CircularProgress size={18} color="inherit" /> : null}
         >
           {sending && t('vehicleSending')}

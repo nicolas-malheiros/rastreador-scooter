@@ -1,28 +1,51 @@
 import dayjs from 'dayjs';
-
-// Velocidade em nós (padrão do Traccar) acima da qual consideramos a scooter em movimento.
-export const MOVING_THRESHOLD_KNOTS = 1;
+import { getVehicleStatus, statusLabelKey, statusSince } from '../../common/util/vehicleStatus';
+import { formatSince, formatSpeed } from '../../common/util/format';
 
 export const hasValue = (value) => value !== undefined && value !== null && value !== '';
 
-export const isMoving = (device, position) =>
-  device?.status === 'online' && (position?.speed || 0) > MOVING_THRESHOLD_KNOTS;
-
-export const getVehicleStatus = (device, position) => {
-  if (isMoving(device, position)) return 'moving';
-  if (device?.status === 'online') return 'online';
-  if (device?.status === 'offline') return 'offline';
-  return 'unknown';
-};
-
-export const statusColors = {
-  moving: '#3b82f6',
-  online: '#10b981',
-  offline: '#ef4444',
-  unknown: '#9ca3af',
-};
-
 export const startOfToday = () => dayjs().startOf('day').toISOString();
+
+// Frase de status em linguagem de pessoa:
+// "Em movimento · 23 km/h", "Parada há 12 min", "Sem sinal desde 14:02",
+// "Aguardando primeiro sinal".
+export const statusPhrase = (t, device, position, speedUnit = 'kmh', now = Date.now()) => {
+  const status = getVehicleStatus(device, position, now);
+  const label = t(statusLabelKey(status));
+  const since = statusSince(device, position, now);
+  switch (status) {
+    case 'moving':
+      return `${label} · ${formatSpeed(position?.speed, speedUnit)}`;
+    case 'stopped':
+      return since ? `${label} ${formatSince(since, now)}` : label;
+    case 'offline': {
+      if (!since) return label;
+      const sinceDay = dayjs(since);
+      const format = sinceDay.isSame(dayjs(now), 'day') ? 'HH:mm' : 'DD/MM';
+      return `${t('sheetOfflineSince')} ${sinceDay.format(format)}`;
+    }
+    default:
+      return label;
+  }
+};
+
+export const batteryLevelOf = (position) => {
+  const level = position?.attributes?.batteryLevel;
+  return hasValue(level) ? Math.round(Number(level)) : null;
+};
+
+// Cor da bateria a partir dos tokens (theme.malveon).
+export const batteryColor = (malveon, level) => {
+  if (level == null) return undefined;
+  if (level < 20) return malveon.danger;
+  if (level < 40) return malveon.warning;
+  return undefined;
+};
+
+export const replayLink = (deviceId, from, to) =>
+  `/replay?${new URLSearchParams({ deviceId, from, to }).toString()}`;
+
+export const historyLink = (deviceId) => `/history?${new URLSearchParams({ deviceId }).toString()}`;
 
 export const googleMapsLink = (latitude, longitude) =>
   `https://www.google.com/maps/search/?api=1&query=${latitude}%2C${longitude}`;
