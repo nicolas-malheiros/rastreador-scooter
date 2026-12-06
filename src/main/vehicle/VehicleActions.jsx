@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Button,
@@ -17,16 +16,14 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import ShareIcon from '@mui/icons-material/Share';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import HistoryIcon from '@mui/icons-material/History';
-import FenceIcon from '@mui/icons-material/Fence';
 import LinkIcon from '@mui/icons-material/Link';
 import MapIcon from '@mui/icons-material/Map';
 import NavigationIcon from '@mui/icons-material/Navigation';
-import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
 import {
@@ -36,54 +33,62 @@ import {
   googleMapsLink,
   hasValue,
   shareOrCopy,
-  startOfToday,
   wazeLink,
 } from './vehicleUtils';
 
-const QuickAction = ({ icon: Icon, label, onClick, disabled, busy }) => (
-  <ButtonBase
-    onClick={onClick}
-    disabled={disabled}
-    focusRipple
-    aria-label={label}
-    sx={{
-      borderRadius: '16px',
-      minHeight: 76,
-      minWidth: 0,
-      px: 0.5,
-      py: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 0.75,
-      opacity: disabled ? 0.4 : 1,
-      '&:hover': { backgroundColor: 'action.hover' },
-    }}
-  >
-    <Box
+// Botão grande (≥ 72px) com ícone em círculo e rótulo.
+const BigAction = ({ icon: Icon, label, color, onClick, disabled, busy, ...props }) => {
+  const theme = useTheme();
+  const { malveon } = theme;
+  const tint = color || theme.palette.primary.main;
+  return (
+    <ButtonBase
+      onClick={onClick}
+      disabled={disabled}
+      focusRipple
       sx={{
-        width: 44,
-        height: 44,
-        borderRadius: '50%',
-        display: 'grid',
-        placeItems: 'center',
-        backgroundColor: 'rgba(16,185,129,0.15)',
-        color: 'primary.main',
+        minHeight: 76,
+        minWidth: 0,
+        px: 0.5,
+        py: 1.25,
+        borderRadius: `${malveon.radius.card}px`,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 0.75,
+        opacity: disabled ? 0.45 : 1,
+        backgroundColor: alpha(tint, theme.palette.mode === 'dark' ? 0.16 : 0.08),
+        '&:hover': { backgroundColor: alpha(tint, theme.palette.mode === 'dark' ? 0.24 : 0.14) },
+        '&.Mui-focusVisible': { outline: `2px solid ${tint}`, outlineOffset: 2 },
       }}
+      {...props}
     >
-      {busy ? <CircularProgress size={20} /> : <Icon />}
-    </Box>
-    <Typography
-      variant="caption"
-      sx={{ fontWeight: 600, lineHeight: 1.15, textAlign: 'center', color: 'text.primary' }}
-    >
-      {label}
-    </Typography>
-  </ButtonBase>
-);
+      <Box sx={{ height: 24, display: 'grid', placeItems: 'center', color: tint }}>
+        {busy ? <CircularProgress size={20} color="inherit" /> : <Icon />}
+      </Box>
+      <Typography
+        variant="body2"
+        sx={{ fontWeight: 600, lineHeight: 1.15, textAlign: 'center', color: 'text.primary' }}
+      >
+        {label}
+      </Typography>
+    </ButtonBase>
+  );
+};
 
+// Aviso discreto, mostrado no fim do sheet quando o rastreador não aceita bloqueio.
+export const LockUnavailableNote = () => {
+  const t = useTranslation();
+  return (
+    <Typography variant="caption" color="text.secondary" component="p" sx={{ textAlign: 'center' }}>
+      {t('sheetLockUnavailable')}
+    </Typography>
+  );
+};
+
+// 3 botões grandes: Bloquear/Desbloquear, Como chegar, Compartilhar.
 const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNotify }) => {
   const t = useTranslation();
-  const navigate = useNavigate();
+  const { malveon } = useTheme();
 
   const shareDisabled = useSelector((state) => state.session.server.attributes?.disableShare);
   const temporaryUser = useSelector((state) => state.session.user?.temporary);
@@ -92,6 +97,7 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
 
   const [shareAnchor, setShareAnchor] = useState(null);
   const [directionsAnchor, setDirectionsAnchor] = useState(null);
+  const [lockAnchor, setLockAnchor] = useState(null);
   const [sharing, setSharing] = useState(false);
   const [manualLink, setManualLink] = useState(null);
 
@@ -99,6 +105,7 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
     Boolean(position) && hasValue(position.latitude) && hasValue(position.longitude);
   const serverShareAllowed = !shareDisabled && !temporaryUser;
   const blocked = position?.attributes?.blocked;
+  const showLock = !engine.hidden && (engine.loading || engine.supported);
 
   const share = async (live) => {
     setShareAnchor(null);
@@ -146,95 +153,97 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
-  const historyToday = () => {
-    const query = new URLSearchParams({
-      deviceId,
-      from: startOfToday(),
-      to: new Date().toISOString(),
-    });
-    navigate(`/replay?${query.toString()}`);
+  // Estado do bloqueio conhecido ⇒ um botão com a ação certa. Desconhecido ⇒ menu com as duas.
+  let lockKind = null;
+  if (blocked === true && engine.resume) lockKind = 'resume';
+  else if (blocked === false && engine.stop) lockKind = 'stop';
+  else if (engine.stop && !engine.resume) lockKind = 'stop';
+  else if (engine.resume && !engine.stop) lockKind = 'resume';
+
+  const handleLockClick = (event) => {
+    if (lockKind) onLock(lockKind);
+    else setLockAnchor(event.currentTarget);
   };
 
-  const renderEngineButtons = () => {
-    if (engine.hidden) return null;
-    if (!engine.loading && !engine.supported) {
-      return (
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            p: 1.5,
-            mb: 1,
-            borderRadius: '16px',
-            color: 'text.secondary',
-            backgroundColor: 'action.hover',
-          }}
-        >
-          <InfoOutlinedIcon fontSize="small" />
-          <Typography variant="body2">{t('vehicleLockUnavailable')}</Typography>
-        </Box>
-      );
-    }
-    const loadingIcon = engine.loading ? <CircularProgress size={18} color="inherit" /> : null;
-    return (
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mb: 1 }}>
-        <Button
-          variant={blocked === true ? 'outlined' : 'contained'}
-          color="error"
-          size="large"
-          disabled={engine.loading || !engine.stop}
-          onClick={() => onLock('stop')}
-          startIcon={loadingIcon || <LockIcon />}
-          sx={{ minHeight: 56, borderRadius: '16px', fontWeight: 800, fontSize: '1rem' }}
-        >
-          {t('vehicleLock')}
-        </Button>
-        <Button
-          variant={blocked === true ? 'contained' : 'outlined'}
-          color="primary"
-          size="large"
-          disabled={engine.loading || !engine.resume}
-          onClick={() => onLock('resume')}
-          startIcon={loadingIcon || <LockOpenIcon />}
-          sx={{ minHeight: 56, borderRadius: '16px', fontWeight: 800, fontSize: '1rem' }}
-        >
-          {t('vehicleUnlock')}
-        </Button>
-      </Box>
-    );
-  };
+  const unlocking = lockKind === 'resume';
 
   return (
     <>
-      {renderEngineButtons()}
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 0.5 }}>
-        <QuickAction
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${showLock ? 3 : 2}, minmax(0, 1fr))`,
+          gap: 1,
+        }}
+      >
+        {showLock && (
+          <BigAction
+            icon={unlocking ? LockOpenIcon : LockIcon}
+            label={unlocking ? t('vehicleUnlock') : t('vehicleLock')}
+            color={unlocking ? undefined : malveon.danger}
+            onClick={handleLockClick}
+            disabled={engine.loading}
+            busy={engine.loading}
+            aria-haspopup={lockKind ? undefined : 'menu'}
+          />
+        )}
+        <BigAction
+          icon={DirectionsIcon}
+          label={t('vehicleDirections')}
+          onClick={(event) => setDirectionsAnchor(event.currentTarget)}
+          disabled={!hasLocation}
+          aria-haspopup="menu"
+        />
+        <BigAction
           icon={ShareIcon}
           label={t('vehicleShare')}
           onClick={handleShareClick}
           disabled={sharing || (!hasLocation && !serverShareAllowed)}
           busy={sharing}
         />
-        <QuickAction
-          icon={DirectionsIcon}
-          label={t('vehicleDirections')}
-          onClick={(event) => setDirectionsAnchor(event.currentTarget)}
-          disabled={!hasLocation}
-        />
-        <QuickAction icon={HistoryIcon} label={t('vehicleHistoryToday')} onClick={historyToday} />
-        <QuickAction
-          icon={FenceIcon}
-          label={t('vehicleGeofences')}
-          onClick={() => navigate('/geofences')}
-        />
       </Box>
+
+      <Menu
+        anchorEl={lockAnchor}
+        open={Boolean(lockAnchor)}
+        onClose={() => setLockAnchor(null)}
+        slotProps={{ paper: { sx: { borderRadius: `${malveon.radius.control}px` } } }}
+      >
+        <MenuItem
+          onClick={() => {
+            setLockAnchor(null);
+            onLock('stop');
+          }}
+          sx={{ minHeight: 48 }}
+        >
+          <ListItemIcon>
+            <LockIcon fontSize="small" sx={{ color: malveon.danger }} />
+          </ListItemIcon>
+          <ListItemText primary={t('vehicleLock')} />
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setLockAnchor(null);
+            onLock('resume');
+          }}
+          sx={{ minHeight: 48 }}
+        >
+          <ListItemIcon>
+            <LockOpenIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText primary={t('vehicleUnlock')} />
+        </MenuItem>
+      </Menu>
 
       <Menu
         anchorEl={shareAnchor}
         open={Boolean(shareAnchor)}
         onClose={() => setShareAnchor(null)}
-        slotProps={{ paper: { sx: { borderRadius: '16px', maxWidth: 'calc(100vw - 32px)' } } }}
+        slotProps={{
+          paper: {
+            sx: { borderRadius: `${malveon.radius.control}px`, maxWidth: 'calc(100vw - 32px)' },
+          },
+        }}
       >
         <MenuItem onClick={() => share(true)} sx={{ minHeight: 48, whiteSpace: 'normal' }}>
           <ListItemIcon>
@@ -257,7 +266,7 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
           anchorEl={directionsAnchor}
           open={Boolean(directionsAnchor)}
           onClose={() => setDirectionsAnchor(null)}
-          slotProps={{ paper: { sx: { borderRadius: '16px' } } }}
+          slotProps={{ paper: { sx: { borderRadius: `${malveon.radius.control}px` } } }}
         >
           <MenuItem
             onClick={() =>
@@ -304,9 +313,13 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
         onClose={() => setManualLink(null)}
         fullWidth
         maxWidth="xs"
-        slotProps={{ paper: { sx: { borderRadius: '24px', m: 2, width: 'calc(100% - 32px)' } } }}
+        slotProps={{
+          paper: {
+            sx: { borderRadius: `${malveon.radius.card}px`, m: 2, width: 'calc(100% - 32px)' },
+          },
+        }}
       >
-        <DialogTitle sx={{ fontWeight: 800 }}>{t('vehicleShare')}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 700 }}>{t('vehicleShare')}</DialogTitle>
         <DialogContent>
           <TextField
             fullWidth
@@ -322,14 +335,15 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
             onClick={() => setManualLink(null)}
             variant="outlined"
             color="inherit"
-            sx={{ minHeight: 48, borderRadius: '16px', flex: 1 }}
+            sx={{ minHeight: 48, flex: 1 }}
           >
             {t('sharedCancel')}
           </Button>
           <Button
             onClick={copyManualLink}
             variant="contained"
-            sx={{ minHeight: 48, borderRadius: '16px', flex: 1, fontWeight: 700 }}
+            disableElevation
+            sx={{ minHeight: 48, flex: 1, fontWeight: 700 }}
           >
             {t('sharedCopy')}
           </Button>

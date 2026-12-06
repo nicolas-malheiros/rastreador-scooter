@@ -1,28 +1,21 @@
 import { Box, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import SpeedIcon from '@mui/icons-material/Speed';
 import BatteryFullIcon from '@mui/icons-material/BatteryFull';
 import Battery50Icon from '@mui/icons-material/Battery50';
 import BatteryAlertIcon from '@mui/icons-material/BatteryAlert';
-import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
+import ScheduleIcon from '@mui/icons-material/Schedule';
+import StraightenIcon from '@mui/icons-material/Straighten';
+import ElectricBoltIcon from '@mui/icons-material/ElectricBolt';
 import SatelliteAltIcon from '@mui/icons-material/SatelliteAlt';
-import SignalCellular0BarIcon from '@mui/icons-material/SignalCellular0Bar';
-import SignalCellular1BarIcon from '@mui/icons-material/SignalCellular1Bar';
-import SignalCellular2BarIcon from '@mui/icons-material/SignalCellular2Bar';
-import SignalCellular3BarIcon from '@mui/icons-material/SignalCellular3Bar';
-import SignalCellular4BarIcon from '@mui/icons-material/SignalCellular4Bar';
-import PlaceIcon from '@mui/icons-material/Place';
+import SignalCellularAltIcon from '@mui/icons-material/SignalCellularAlt';
+import MyLocationIcon from '@mui/icons-material/MyLocation';
+import dayjs from 'dayjs';
 import { useTranslation } from '../../common/components/LocalizationProvider';
-import AddressValue from '../../common/components/AddressValue';
-import { hasValue } from './vehicleUtils';
-
-const signalIcons = [
-  SignalCellular0BarIcon,
-  SignalCellular1BarIcon,
-  SignalCellular2BarIcon,
-  SignalCellular3BarIcon,
-  SignalCellular4BarIcon,
-];
+import { formatDistance, formatSince, formatSpeed } from '../../common/util/format';
+import { isPositionLive, positionTime } from '../../common/util/vehicleStatus';
+import { batteryColor, batteryLevelOf, hasValue } from './vehicleUtils';
 
 // Normaliza o RSSI para 0–4 barras: GT06 manda 0–4, alguns modems mandam CSQ (0–31)
 // e outros mandam dBm (negativo).
@@ -32,136 +25,174 @@ const signalLevel = (rssi) => {
   return Math.max(0, Math.min(4, Math.round((rssi / 31) * 4)));
 };
 
-const batteryColor = (level) => {
-  if (level < 20) return '#ef4444';
-  if (level < 50) return '#f59e0b';
-  return '#10b981';
+const formatMoment = (time) => {
+  const moment = dayjs(time);
+  return moment.format(moment.isSame(dayjs(), 'day') ? 'HH:mm' : 'DD/MM HH:mm');
 };
 
-const StatTile = ({ icon: Icon, label, value, color }) => (
-  <Box
-    sx={(theme) => ({
-      borderRadius: '16px',
-      p: 1.25,
-      minHeight: 72,
-      minWidth: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      justifyContent: 'space-between',
-      gap: 0.5,
-      backgroundColor:
-        theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.05)' : 'rgba(17,24,39,0.04)',
-    })}
-  >
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary' }}>
-      <Icon sx={{ fontSize: 16, color: color || 'inherit' }} />
-      <Typography variant="caption" noWrap sx={{ fontWeight: 600 }}>
-        {label}
-      </Typography>
-    </Box>
-    <Typography variant="subtitle1" noWrap sx={{ fontWeight: 800, lineHeight: 1.2, color }}>
+const DetailRow = ({ icon: Icon, label, value, color }) => (
+  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minHeight: 44 }}>
+    <Icon sx={{ fontSize: 20, color: color || 'text.secondary' }} />
+    <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0 }} noWrap>
+      {label}
+    </Typography>
+    <Typography
+      variant="body2"
+      sx={{ fontWeight: 600, color, textAlign: 'right', minWidth: 0 }}
+      noWrap
+    >
       {value}
     </Typography>
   </Box>
 );
 
-const VehicleStats = ({ position, speedText }) => {
-  const t = useTranslation();
+const Section = ({ title, rows }) => {
+  const { malveon } = useTheme();
+  if (!rows.length) return null;
+  return (
+    <Box>
+      {title && (
+        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+          {title}
+        </Typography>
+      )}
+      <Box
+        sx={{
+          px: 1.5,
+          borderRadius: `${malveon.radius.card}px`,
+          border: `1px solid ${malveon.surface.border}`,
+          '& > * + *': { borderTop: `1px solid ${malveon.surface.border}` },
+        }}
+      >
+        {rows.map(({ key, ...row }) => (
+          <DetailRow key={key} {...row} />
+        ))}
+      </Box>
+    </Box>
+  );
+};
 
-  if (!position) {
-    return (
-      <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-        {t('vehicleNoPosition')}
-      </Typography>
-    );
+// Detalhes da altura cheia: velocidade (só se a posição é atual), última comunicação,
+// odômetro, bateria, ignição. `advanced` (admin): sinal, satélites, tensão, coordenadas.
+const VehicleStats = ({ device, position, speedUnit, advanced }) => {
+  const t = useTranslation();
+  const { malveon } = useTheme();
+  const attributes = position?.attributes || {};
+  const live = isPositionLive(device, position);
+  const rows = [];
+
+  if (live) {
+    rows.push({
+      key: 'speed',
+      icon: SpeedIcon,
+      label: t('vehicleSpeed'),
+      value: formatSpeed(position.speed, speedUnit),
+    });
   }
 
-  const attributes = position.attributes || {};
-  const tiles = [];
+  const lastContact = device?.lastUpdate || position?.serverTime;
+  if (lastContact) {
+    rows.push({
+      key: 'contact',
+      icon: ScheduleIcon,
+      label: t('sheetLastContact'),
+      value: dayjs(lastContact).isSame(dayjs(), 'day')
+        ? `${formatSince(lastContact)} · ${formatMoment(lastContact)}`
+        : formatMoment(lastContact),
+    });
+  }
 
-  tiles.push({ key: 'speed', icon: SpeedIcon, label: t('vehicleSpeed'), value: speedText });
+  const odometer = hasValue(attributes.odometer) ? attributes.odometer : attributes.totalDistance;
+  if (hasValue(odometer)) {
+    rows.push({
+      key: 'odometer',
+      icon: StraightenIcon,
+      label: t('sheetOdometer'),
+      value: formatDistance(odometer),
+    });
+  }
 
-  if (hasValue(attributes.batteryLevel)) {
-    const level = Math.round(Number(attributes.batteryLevel));
-    let batteryIcon = BatteryFullIcon;
-    if (level < 20) batteryIcon = BatteryAlertIcon;
-    else if (level < 70) batteryIcon = Battery50Icon;
-    tiles.push({
-      key: 'batteryLevel',
-      icon: batteryIcon,
+  const level = batteryLevelOf(position);
+  if (level != null) {
+    let icon = BatteryFullIcon;
+    if (level < 20) icon = BatteryAlertIcon;
+    else if (level < 70) icon = Battery50Icon;
+    rows.push({
+      key: 'battery',
+      icon,
       label: t('vehicleBattery'),
       value: `${level}%`,
-      color: batteryColor(level),
+      color: batteryColor(malveon, level),
     });
   } else if (hasValue(attributes.battery)) {
-    tiles.push({
+    rows.push({
       key: 'battery',
       icon: Battery50Icon,
       label: t('vehicleBattery'),
-      value: `${Number(attributes.battery).toFixed(1)} V`,
+      value: `${Number(attributes.battery).toFixed(1).replace('.', ',')} V`,
     });
   }
 
-  if (hasValue(attributes.power)) {
-    const power = Number(attributes.power);
-    tiles.push({
-      key: 'power',
-      icon: ElectricBoltIcon,
-      label: t('vehiclePower'),
-      value: `${power.toFixed(1)} V`,
-      color: power <= 0.5 ? '#ef4444' : undefined,
-    });
-  }
-
-  if (hasValue(attributes.ignition)) {
-    tiles.push({
+  if (live && hasValue(attributes.ignition)) {
+    rows.push({
       key: 'ignition',
       icon: VpnKeyIcon,
       label: t('vehicleIgnition'),
       value: attributes.ignition ? t('vehicleIgnitionOn') : t('vehicleIgnitionOff'),
-      color: attributes.ignition ? '#10b981' : undefined,
+      color: attributes.ignition ? malveon.status.moving : undefined,
     });
   }
 
-  if (hasValue(attributes.rssi)) {
-    const level = signalLevel(Number(attributes.rssi));
-    tiles.push({
-      key: 'rssi',
-      icon: signalIcons[level],
-      label: t('vehicleSignal'),
-      value: `${level}/4`,
-    });
-  }
-
-  if (hasValue(attributes.sat)) {
-    tiles.push({
-      key: 'sat',
-      icon: SatelliteAltIcon,
-      label: t('vehicleSatellites'),
-      value: attributes.sat,
+  const advancedRows = [];
+  if (advanced && position) {
+    if (hasValue(attributes.rssi)) {
+      advancedRows.push({
+        key: 'rssi',
+        icon: SignalCellularAltIcon,
+        label: t('vehicleSignal'),
+        value: `${signalLevel(Number(attributes.rssi))}/4`,
+      });
+    }
+    if (hasValue(attributes.sat)) {
+      advancedRows.push({
+        key: 'sat',
+        icon: SatelliteAltIcon,
+        label: t('vehicleSatellites'),
+        value: String(attributes.sat),
+      });
+    }
+    if (hasValue(attributes.power)) {
+      const power = Number(attributes.power);
+      advancedRows.push({
+        key: 'power',
+        icon: ElectricBoltIcon,
+        label: t('vehiclePower'),
+        value: `${power.toFixed(1).replace('.', ',')} V`,
+        color: power <= 0.5 ? malveon.danger : undefined,
+      });
+    }
+    const fix = positionTime(position);
+    if (fix) {
+      advancedRows.push({
+        key: 'fix',
+        icon: ScheduleIcon,
+        label: t('sheetPositionTime'),
+        value: formatMoment(fix),
+      });
+    }
+    advancedRows.push({
+      key: 'coordinates',
+      icon: MyLocationIcon,
+      label: t('sheetCoordinates'),
+      value: `${Number(position.latitude).toFixed(5)}, ${Number(position.longitude).toFixed(5)}`,
     });
   }
 
   return (
-    <>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
-        {tiles.map(({ key, ...tile }) => (
-          <StatTile key={key} {...tile} />
-        ))}
-      </Box>
-      {hasValue(position.latitude) && hasValue(position.longitude) && (
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mt: 1.5 }}>
-          <PlaceIcon sx={{ fontSize: 20, color: 'primary.main', mt: '2px' }} />
-          <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'break-word' }}>
-            <AddressValue
-              latitude={position.latitude}
-              longitude={position.longitude}
-              originalAddress={position.address}
-            />
-          </Typography>
-        </Box>
-      )}
-    </>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Section title={t('sheetDetails')} rows={rows} />
+      <Section title={t('sheetAdvanced')} rows={advancedRows} />
+    </Box>
   );
 };
 

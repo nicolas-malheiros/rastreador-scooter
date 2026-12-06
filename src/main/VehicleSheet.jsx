@@ -1,51 +1,54 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import {
   Alert,
-  Avatar,
   Box,
+  Button,
   ButtonBase,
   Chip,
-  Collapse,
-  Fade,
   IconButton,
   Paper,
-  Slide,
   Snackbar,
   Typography,
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import { alpha, useTheme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
-import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import LockIcon from '@mui/icons-material/Lock';
+import PlaceIcon from '@mui/icons-material/Place';
 import BatteryFullIcon from '@mui/icons-material/BatteryFull';
+import BatteryAlertIcon from '@mui/icons-material/BatteryAlert';
+import VpnKeyIcon from '@mui/icons-material/VpnKey';
+import FenceIcon from '@mui/icons-material/Fence';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
 import { useTranslation } from '../common/components/LocalizationProvider';
+import AddressValue from '../common/components/AddressValue';
+import BottomSheet from '../common/components/BottomSheet';
 import { useAttributePreference } from '../common/util/preferences';
-import { speedFromKnots, speedUnitString } from '../common/util/converter';
+import { useAdministrator } from '../common/util/permissions';
+import { getVehicleStatus, isPositionLive } from '../common/util/vehicleStatus';
+import { formatSpeed } from '../common/util/format';
 import { mapIconKey, mapIcons } from '../map/core/preloadImages';
+import useDayReport from '../history/useDayReport';
+import { TripItem } from '../history/TimelineItem';
 import VehicleStats from './vehicle/VehicleStats';
-import VehicleActions from './vehicle/VehicleActions';
+import VehicleActions, { LockUnavailableNote } from './vehicle/VehicleActions';
 import TodaySummary from './vehicle/TodaySummary';
 import LockDialog from './vehicle/LockDialog';
 import useEngineCommands from './vehicle/useEngineCommands';
-import { getVehicleStatus, hasValue, isMoving, statusColors } from './vehicle/vehicleUtils';
+import {
+  batteryColor,
+  batteryLevelOf,
+  hasValue,
+  historyLink,
+  replayLink,
+  statusPhrase,
+} from './vehicle/vehicleUtils';
 
-dayjs.extend(relativeTime);
+const RECENT_TRIPS = 3;
 
-const SWIPE_THRESHOLD = 50;
-
-const statusLabelKeys = {
-  moving: 'vehicleStatusMoving',
-  online: 'vehicleStatusOnline',
-  offline: 'vehicleStatusOffline',
-  unknown: 'vehicleStatusUnknown',
-};
-
-// Força nova renderização periódica para manter o "atualizado há X min" correto.
+// Nova renderização periódica para manter "parada há 12 min" correto.
 const useTicker = (intervalMs) => {
   const [, forceRender] = useReducer((value) => value + 1, 0);
   useEffect(() => {
@@ -54,31 +57,157 @@ const useTicker = (intervalMs) => {
   }, [intervalMs]);
 };
 
-const VehicleContent = ({ deviceId, desktop, onClose }) => {
-  const t = useTranslation();
-  useTicker(30000);
+const useTodayRange = () => {
+  const [range] = useState(() => ({
+    from: dayjs().startOf('day').toISOString(),
+    to: dayjs().endOf('day').toISOString(),
+  }));
+  return range;
+};
 
-  const device = useSelector((state) => state.devices.items[deviceId]);
-  const position = useSelector((state) => state.session.positions[deviceId]);
-  const speedUnit = useAttributePreference('speedUnit', 'kmh');
+// Cabeçalho (altura recolhida): avatar com anel de status, nome, frase de status e bateria.
+const VehicleHeader = ({ device, position, speedUnit, onClose, panel }) => {
+  const t = useTranslation();
+  const { malveon } = useTheme();
+  const status = getVehicleStatus(device, position);
+  const color = malveon.status[status];
+  const level = batteryLevelOf(position);
+  const BatteryIcon = level != null && level < 20 ? BatteryAlertIcon : BatteryFullIcon;
+
+  return (
+    <Box
+      sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, pt: panel ? 2 : 0.5, pb: 1.5 }}
+    >
+      <Box
+        sx={{
+          width: 56,
+          height: 56,
+          borderRadius: '50%',
+          flexShrink: 0,
+          display: 'grid',
+          placeItems: 'center',
+          border: `3px solid ${color}`,
+          backgroundColor: 'background.paper',
+          boxShadow: malveon.shadow.sm,
+        }}
+      >
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            borderRadius: '50%',
+            display: 'grid',
+            placeItems: 'center',
+            backgroundColor: malveon.brand.ink,
+          }}
+        >
+          <img
+            src={mapIcons[mapIconKey(device.category)]}
+            alt=""
+            style={{ width: 26, height: 26, filter: 'brightness(0) invert(1)' }}
+          />
+        </Box>
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography
+          component="h2"
+          noWrap
+          sx={{ fontSize: malveon.typography.size.lg, fontWeight: 700, lineHeight: 1.25 }}
+        >
+          {device.name}
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+          <Box
+            component="span"
+            sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, backgroundColor: color }}
+          />
+          <Typography variant="body2" color="text.secondary" noWrap sx={{ fontWeight: 500 }}>
+            {statusPhrase(t, device, position, speedUnit)}
+          </Typography>
+        </Box>
+      </Box>
+      {level != null && (
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.25,
+            flexShrink: 0,
+            color: batteryColor(malveon, level) || 'text.secondary',
+          }}
+          aria-label={`${t('vehicleBattery')} ${level}%`}
+        >
+          <BatteryIcon sx={{ fontSize: 20, transform: 'rotate(90deg)' }} />
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{`${level}%`}</Typography>
+        </Box>
+      )}
+      {onClose && (
+        <IconButton
+          onClick={onClose}
+          aria-label={t('vehicleClose')}
+          sx={{ width: 44, height: 44, flexShrink: 0, mr: -1 }}
+        >
+          <CloseIcon />
+        </IconButton>
+      )}
+    </Box>
+  );
+};
+
+const LinkRow = ({ icon: Icon, label, onClick }) => {
+  const { malveon } = useTheme();
+  return (
+    <ButtonBase
+      onClick={onClick}
+      focusRipple
+      sx={{
+        width: '100%',
+        minHeight: 52,
+        px: 1.5,
+        gap: 1.5,
+        justifyContent: 'flex-start',
+        borderRadius: `${malveon.radius.card}px`,
+        border: `1px solid ${malveon.surface.border}`,
+        '&:hover': { backgroundColor: 'action.hover' },
+      }}
+    >
+      <Icon sx={{ color: 'primary.main' }} />
+      <Typography variant="body2" sx={{ flex: 1, textAlign: 'left', fontWeight: 600 }}>
+        {label}
+      </Typography>
+      <ChevronRightIcon sx={{ color: 'text.secondary' }} />
+    </ButtonBase>
+  );
+};
+
+// Conteúdo abaixo do cabeçalho: meia altura (endereço, chips, 3 botões, hoje) e altura cheia
+// (últimas viagens, detalhes, Lugares, Avançado).
+const VehicleBody = ({ deviceId, device, position, speedUnit }) => {
+  const t = useTranslation();
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const { malveon } = theme;
+  const admin = useAdministrator();
 
   const engine = useEngineCommands(deviceId);
+  const today = useTodayRange();
+  const report = useDayReport(deviceId, today.from, today.to, {
+    stops: false,
+    refreshMs: 5 * 60 * 1000,
+  });
 
-  const [expanded, setExpanded] = useState(false);
   const [lockKind, setLockKind] = useState(null);
   const [lockOpen, setLockOpen] = useState(false);
   const [notice, setNotice] = useState(null);
-  const touchStartRef = useRef(null);
-
-  if (!device) return null;
 
   const status = getVehicleStatus(device, position);
-  const moving = isMoving(device, position);
-  const lastUpdate = position?.fixTime || device.lastUpdate;
-  const speedText = `${speedFromKnots(position?.speed || 0, speedUnit).toFixed(0)} ${speedUnitString(speedUnit, t)}`;
-  const batteryLevel = position?.attributes?.batteryLevel;
+  const live = isPositionLive(device, position);
+  const moving = status === 'moving';
   const blocked = position?.attributes?.blocked === true;
-  const showDetails = desktop || expanded;
+  const ignition = position?.attributes?.ignition;
+  const level = batteryLevelOf(position);
+  const hasLocation = hasValue(position?.latitude) && hasValue(position?.longitude);
+  const lockUnavailable = !engine.hidden && !engine.loading && !engine.supported;
 
   const notify = (message, severity = 'success') =>
     setNotice({ message, severity, key: Date.now() });
@@ -97,166 +226,122 @@ const VehicleContent = ({ deviceId, desktop, onClose }) => {
     );
   };
 
-  const handleTouchStart = (event) => {
-    touchStartRef.current = event.touches[0].clientY;
-  };
+  const recentTrips = [...report.trips]
+    .sort((a, b) => new Date(b.startTime) - new Date(a.startTime))
+    .slice(0, RECENT_TRIPS);
 
-  const handleTouchEnd = (event) => {
-    if (touchStartRef.current === null) return;
-    const delta = event.changedTouches[0].clientY - touchStartRef.current;
-    touchStartRef.current = null;
-    if (delta < -SWIPE_THRESHOLD) {
-      setExpanded(true);
-    } else if (delta > SWIPE_THRESHOLD) {
-      if (expanded) setExpanded(false);
-      else onClose();
-    }
-  };
+  const chipSx = { fontWeight: 600, height: 32 };
 
   return (
-    <>
-      {!desktop && (
-        <ButtonBase
-          onClick={() => setExpanded(!expanded)}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-          aria-label={expanded ? t('vehicleCollapse') : t('vehicleExpand')}
-          aria-expanded={expanded}
-          sx={{ width: '100%', minHeight: 28, pt: 1, display: 'flex', justifyContent: 'center' }}
-        >
-          <Box sx={{ width: 40, height: 5, borderRadius: 3, backgroundColor: 'divider' }} />
-        </ButtonBase>
+    <Box sx={{ px: 2, pb: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {hasLocation ? (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <PlaceIcon sx={{ fontSize: 20, color: 'primary.main', mt: '1px' }} />
+          <Typography variant="body2" sx={{ wordBreak: 'break-word' }}>
+            <AddressValue
+              latitude={position.latitude}
+              longitude={position.longitude}
+              originalAddress={position.address}
+              autoLoad
+            />
+          </Typography>
+        </Box>
+      ) : (
+        <Typography variant="body2" color="text.secondary">
+          {t('vehicleNoPosition')}
+        </Typography>
       )}
 
-      <Box
-        onTouchStart={desktop ? undefined : handleTouchStart}
-        onTouchEnd={desktop ? undefined : handleTouchEnd}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, pt: desktop ? 2 : 0.5 }}
-      >
-        <Avatar sx={{ width: 52, height: 52, bgcolor: statusColors[status] }}>
-          <img
-            src={mapIcons[mapIconKey(device.category)]}
-            alt=""
-            style={{ width: 30, height: 30, filter: 'brightness(0) invert(1)' }}
-          />
-        </Avatar>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography
-            variant="caption"
-            sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: '0.5px' }}
-          >
-            {t('vehicleMyScooter').toUpperCase()}
-          </Typography>
-          <Typography variant="h6" noWrap sx={{ fontWeight: 800, lineHeight: 1.2 }}>
-            {device.name}
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
-            <Box
-              component="span"
-              sx={{
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                flexShrink: 0,
-                backgroundColor: statusColors[status],
-              }}
-            />
-            <Typography
-              variant="body2"
-              noWrap
-              sx={{ color: statusColors[status], fontWeight: 700, flexShrink: 0 }}
-            >
-              {t(statusLabelKeys[status])}
-            </Typography>
-            <Typography
-              variant="body2"
-              noWrap
-              color="text.secondary"
-              title={
-                lastUpdate
-                  ? `${t('vehicleUpdated')} ${dayjs(lastUpdate).format('L LT')}`
-                  : undefined
-              }
-            >
-              {`· ${lastUpdate ? dayjs(lastUpdate).fromNow() : t('vehicleNeverUpdated')}`}
-            </Typography>
-          </Box>
-        </Box>
-        <IconButton
-          onClick={onClose}
-          aria-label={t('vehicleClose')}
-          sx={{ width: 44, height: 44, alignSelf: 'flex-start' }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </Box>
-
-      {(blocked || hasValue(batteryLevel) || moving) && (
-        <Box sx={{ display: 'flex', gap: 1, px: 2, pt: 1.5, flexWrap: 'wrap' }}>
-          {moving && (
-            <Chip
-              size="small"
-              label={speedText}
-              sx={{ fontWeight: 700, bgcolor: 'rgba(59,130,246,0.15)', color: '#3b82f6' }}
-            />
-          )}
+      {(blocked || level != null || (live && hasValue(ignition))) && (
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           {blocked && (
             <Chip
-              size="small"
-              icon={<LockIcon />}
+              icon={<LockIcon sx={{ color: `${malveon.danger} !important` }} />}
               label={t('vehicleBlocked')}
-              color="error"
-              sx={{ fontWeight: 700 }}
+              sx={{
+                ...chipSx,
+                color: malveon.danger,
+                backgroundColor: alpha(malveon.danger, 0.12),
+              }}
             />
           )}
-          {!showDetails && hasValue(batteryLevel) && (
+          {level != null && (
             <Chip
-              size="small"
               icon={<BatteryFullIcon />}
-              label={`${Math.round(Number(batteryLevel))}%`}
+              label={`${t('vehicleBattery')} ${level}%`}
               variant="outlined"
-              sx={{ fontWeight: 700 }}
+              sx={{ ...chipSx, color: batteryColor(malveon, level) }}
+            />
+          )}
+          {live && hasValue(ignition) && (
+            <Chip
+              icon={<VpnKeyIcon />}
+              label={ignition ? t('sheetIgnitionOn') : t('sheetIgnitionOff')}
+              variant="outlined"
+              sx={chipSx}
             />
           )}
         </Box>
       )}
 
-      <Box sx={{ px: 2, pt: 2 }}>
-        <VehicleActions
-          deviceId={deviceId}
-          deviceName={device.name}
-          position={position}
-          engine={engine}
-          onLock={handleLock}
-          onNotify={notify}
-        />
+      <VehicleActions
+        deviceId={deviceId}
+        deviceName={device.name}
+        position={position}
+        engine={engine}
+        onLock={handleLock}
+        onNotify={notify}
+      />
+
+      <TodaySummary report={report} />
+
+      {/* Altura cheia */}
+      <Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>
+            {t('sheetRecentTrips')}
+          </Typography>
+          <Button
+            size="small"
+            onClick={() => navigate(historyLink(deviceId))}
+            sx={{ minHeight: 44, fontWeight: 600 }}
+          >
+            {t('sheetSeeHistory')}
+          </Button>
+        </Box>
+        {recentTrips.length ? (
+          recentTrips.map((trip, index) => (
+            <TripItem
+              key={`${trip.startTime}-${trip.endTime}`}
+              trip={trip}
+              speedUnit={speedUnit}
+              connectorTop={index > 0}
+              connectorBottom={index < recentTrips.length - 1}
+              onClick={() => navigate(replayLink(deviceId, trip.startTime, trip.endTime))}
+            />
+          ))
+        ) : (
+          <Typography variant="body2" color="text.secondary">
+            {report.loading ? '…' : t('sheetNoTripsToday')}
+          </Typography>
+        )}
       </Box>
 
-      <Collapse in={showDetails} timeout="auto">
-        <Box sx={{ px: 2, pt: 2 }}>
-          <VehicleStats position={position} speedText={speedText} />
-          <TodaySummary deviceId={deviceId} />
-        </Box>
-      </Collapse>
+      <VehicleStats device={device} position={position} speedUnit={speedUnit} advanced={admin} />
 
-      {!desktop && (
-        <ButtonBase
-          onClick={() => setExpanded(!expanded)}
-          sx={{
-            width: '100%',
-            minHeight: 44,
-            mt: 1,
-            gap: 0.5,
-            color: 'text.secondary',
-            typography: 'body2',
-            fontWeight: 600,
-          }}
+      <LinkRow icon={FenceIcon} label={t('sheetPlaces')} onClick={() => navigate('/geofences')} />
+
+      {admin && (
+        <Button
+          variant="text"
+          onClick={() => navigate(`/settings/device/${deviceId}`)}
+          sx={{ alignSelf: 'flex-start', minHeight: 44, fontWeight: 600 }}
         >
-          {expanded ? t('vehicleCollapse') : t('vehicleExpand')}
-          {expanded ? <ExpandMoreIcon fontSize="small" /> : <ExpandLessIcon fontSize="small" />}
-        </ButtonBase>
+          {t('sheetOpenAdmin')}
+        </Button>
       )}
-      <Box sx={{ height: desktop ? 16 : 4 }} />
+
+      {lockUnavailable && <LockUnavailableNote />}
 
       <LockDialog
         key={`${deviceId}-${lockKind}`}
@@ -264,7 +349,7 @@ const VehicleContent = ({ deviceId, desktop, onClose }) => {
         kind={lockKind}
         deviceName={device.name}
         moving={moving}
-        speedText={speedText}
+        speedText={formatSpeed(position?.speed, speedUnit)}
         onCancel={() => setLockOpen(false)}
         onConfirm={confirmLock}
       />
@@ -281,86 +366,104 @@ const VehicleContent = ({ deviceId, desktop, onClose }) => {
             severity={notice.severity}
             variant="filled"
             onClose={() => setNotice(null)}
-            sx={{ borderRadius: '16px', width: '100%' }}
+            sx={{ borderRadius: `${malveon.radius.control}px`, width: '100%' }}
           >
             {notice.message}
           </Alert>
         ) : null}
       </Snackbar>
-    </>
+    </Box>
   );
 };
 
-// Painel "Minha scooter": folha que sobe sobre a lista no celular e card flutuante no desktop.
-const VehicleSheet = ({ deviceId, onClose }) => {
+// Painel "Minha scooter" (contrato 3.8):
+// <VehicleSheet deviceId={id} variant="sheet" | "panel" onClose={fn} onHeightChange={fn} />
+// - sheet: bottom sheet de 3 alturas no celular (começa na meia altura).
+// - panel: mesmo conteúdo numa coluna rolável; o MainPage a posiciona (380px à esquerda).
+const VehicleSheet = ({
+  deviceId,
+  variant = 'sheet',
+  onClose,
+  onHeightChange,
+  bottomOffset,
+  initialSnap = 'half',
+}) => {
   const t = useTranslation();
   const theme = useTheme();
-  const desktop = useMediaQuery(theme.breakpoints.up('md'));
+  useTicker(30000);
 
-  // Mantém o último dispositivo durante a animação de saída.
-  const [shownId, setShownId] = useState(deviceId);
+  const device = useSelector((state) => (deviceId ? state.devices.items[deviceId] : null));
+  const position = useSelector((state) => (deviceId ? state.session.positions[deviceId] : null));
+  const speedUnit = useAttributePreference('speedUnit', 'kmh');
+  const [snap, setSnap] = useState(initialSnap);
+
+  const open = Boolean(device);
+
   useEffect(() => {
-    if (deviceId) setShownId(deviceId);
-  }, [deviceId]);
-
-  const open = Boolean(deviceId);
-
-  useEffect(() => {
-    if (!open) return undefined;
+    if (!open || !onClose) return undefined;
     const handleKey = (event) => {
-      if (event.key === 'Escape' && !document.querySelector('.MuiDialog-root')) onClose();
+      if (event.key === 'Escape' && !document.querySelector('.MuiDialog-root, .MuiPopover-root')) {
+        onClose();
+      }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [open, onClose]);
 
-  const paperSx = desktop
-    ? {
-        position: 'fixed',
-        zIndex: 1050,
-        bottom: theme.spacing(3),
-        left: `calc(${theme.dimensions.drawerWidthDesktop} + ${theme.spacing(4.5)})`,
-        width: 380,
-        maxHeight: `calc(100vh - ${theme.spacing(6)})`,
-        overflowY: 'auto',
-        borderRadius: '24px',
-        boxShadow: '0px 8px 32px rgba(0,0,0,0.35)',
-        backgroundImage: 'none',
-      }
-    : {
-        position: 'fixed',
-        zIndex: 1050,
-        left: 0,
-        right: 0,
-        bottom: theme.dimensions.bottomBarHeight,
-        maxHeight: `calc(100dvh - ${theme.dimensions.bottomBarHeight}px - 72px)`,
-        overflowY: 'auto',
-        overscrollBehavior: 'contain',
-        borderTopLeftRadius: '24px',
-        borderTopRightRadius: '24px',
-        borderBottomLeftRadius: 0,
-        borderBottomRightRadius: 0,
-        boxShadow: '0px -8px 32px rgba(0,0,0,0.35)',
-        backgroundImage: 'none',
-      };
+  if (!open) return null;
 
-  const Transition = desktop ? Fade : Slide;
-  const transitionProps = desktop ? {} : { direction: 'up' };
+  const header = (
+    <VehicleHeader
+      device={device}
+      position={position}
+      speedUnit={speedUnit}
+      onClose={onClose}
+      panel={variant === 'panel'}
+    />
+  );
+  const body = (
+    <VehicleBody
+      key={deviceId}
+      deviceId={deviceId}
+      device={device}
+      position={position}
+      speedUnit={speedUnit}
+    />
+  );
+
+  if (variant === 'panel') {
+    return (
+      <Paper
+        elevation={0}
+        role="region"
+        aria-label={t('vehicleMyScooter')}
+        sx={{
+          width: '100%',
+          height: '100%',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          borderRadius: `${theme.malveon.radius.card}px`,
+          boxShadow: theme.malveon.shadow.lg,
+          backgroundImage: 'none',
+        }}
+      >
+        {header}
+        {body}
+      </Paper>
+    );
+  }
 
   return (
-    <Transition
-      in={open}
-      mountOnEnter
-      unmountOnExit
-      onExited={() => setShownId(null)}
-      {...transitionProps}
+    <BottomSheet
+      snap={snap}
+      onSnapChange={setSnap}
+      onHeightChange={onHeightChange}
+      bottomOffset={bottomOffset ?? theme.dimensions.bottomBarHeight}
+      peekContent={header}
+      ariaLabel={t('vehicleMyScooter')}
     >
-      <Paper elevation={0} sx={paperSx} role="region" aria-label={t('vehicleMyScooter')}>
-        {shownId && (
-          <VehicleContent key={shownId} deviceId={shownId} desktop={desktop} onClose={onClose} />
-        )}
-      </Paper>
-    </Transition>
+      {body}
+    </BottomSheet>
   );
 };
 
