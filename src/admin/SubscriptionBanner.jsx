@@ -56,7 +56,10 @@ const SubscriptionBanner = () => {
   } else if (dayjs(user.expirationTime).isSame(dayjs(), 'day')) {
     text = t('subscriptionBannerExpiresToday');
   } else {
-    text = t('subscriptionBannerExpiring', { days, date });
+    text =
+      days === 1
+        ? t('admBannerExpiresTomorrow', { date })
+        : t('subscriptionBannerExpiring', { days, date });
   }
 
   const handleClose = () => {
@@ -87,8 +90,8 @@ const SubscriptionBanner = () => {
         variant="filled"
         sx={{
           pointerEvents: 'auto',
-          borderRadius: 3,
-          boxShadow: '0px 4px 20px rgba(0,0,0,0.3)',
+          borderRadius: (theme) => `${theme.malveon.radius.card}px`,
+          boxShadow: (theme) => theme.malveon.shadow.lg,
           alignItems: 'center',
           '& .MuiAlert-action': { pt: 0, alignItems: 'center' },
         }}

@@ -5,6 +5,7 @@ import { prefixString } from '../common/util/stringUtils';
 import { formatBoolean } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
 import PageLayout from '../common/components/PageLayout';
+import TableEmptyRow from './components/TableEmptyRow';
 import SettingsMenu from './components/SettingsMenu';
 import CollectionFab from './components/CollectionFab';
 import CollectionActions from './components/CollectionActions';
@@ -59,7 +60,7 @@ const NotificationsPage = () => {
   };
 
   return (
-    <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'sharedNotifications']}>
+    <PageLayout menu={<SettingsMenu />} breadcrumbs={['admTitle', 'admTraccarNotifications']}>
       <SearchHeader keyword={searchKeyword} setKeyword={setSearchKeyword} />
       <Table className={classes.table}>
         <TableHead>
@@ -90,6 +91,9 @@ const NotificationsPage = () => {
               </TableCell>
             </TableRow>
           ))}
+          {!hasMore && items.length === 0 && (
+            <TableEmptyRow columns={6} description={t('admNotificationsEmptyText')} />
+          )}
           {hasMore && (
             <TableShimmer ref={items.length > 0 ? sentinelRef : null} columns={5} endAction />
           )}

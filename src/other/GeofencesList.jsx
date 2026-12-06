@@ -1,69 +1,38 @@
-import { useDispatch, useSelector } from 'react-redux';
-import { Box, Card, Button, ListItemText } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-
-import { geofencesActions } from '../store';
-import CollectionActions from '../settings/components/CollectionActions';
-import { useCatchCallback } from '../reactHelper';
-import fetchOrThrow from '../common/util/fetchOrThrow';
+import { useSelector } from 'react-redux';
+import PlaceIcon from '@mui/icons-material/PlaceOutlined';
 import { useTranslation } from '../common/components/LocalizationProvider';
+import { formatDistance } from '../common/util/format';
+import { ListCard, ListRow } from '../account/components/ListCard';
+import { parseCircle } from '../alerts/placeArea';
 
-const GeofencesList = ({ onGeofenceSelected }) => {
-  const dispatch = useDispatch();
+export const usePlaces = () =>
+  Object.values(useSelector((state) => state.geofences.items)).sort((a, b) =>
+    (a.name || '').localeCompare(b.name || ''),
+  );
+
+// Lista dos Lugares (cercas do Traccar) com o raio de cada um. Usada em Alertas e no mapa de Lugares.
+const GeofencesList = ({ places, onSelect, title }) => {
   const t = useTranslation();
 
-  const items = useSelector((state) => state.geofences.items);
-
-  const refreshGeofences = useCatchCallback(async () => {
-    const response = await fetchOrThrow('/api/geofences');
-    dispatch(geofencesActions.refresh(await response.json()));
-  }, [dispatch]);
+  const describe = (place) => {
+    const circle = parseCircle(place.area);
+    return circle
+      ? t('alertsPlaceRadius').replace('{radius}', formatDistance(circle.radius))
+      : t('alertsPlaceDrawn');
+  };
 
   return (
-    <Box
-      sx={{
-        p: 2,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 2,
-        flexGrow: 1,
-        overflowY: 'auto',
-      }}
-    >
-      <Button
-        variant="contained"
-        color="primary"
-        size="large"
-        startIcon={<AddIcon />}
-        onClick={() => document.dispatchEvent(new CustomEvent('startGeofenceDraw'))}
-        sx={{ borderRadius: 8, mb: 1, py: 1.5, fontWeight: 'bold' }}
-      >
-        {t('sharedCreateGeofence')}
-      </Button>
-      {Object.values(items).map((item) => (
-        <Card
-          key={item.id}
-          sx={{
-            p: 2,
-            borderRadius: 4,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            bgcolor: 'background.paper',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.05)',
-          }}
-          onClick={() => onGeofenceSelected(item.id)}
-        >
-          <ListItemText primary={item.name} secondary={item.description || ''} />
-          <CollectionActions
-            itemId={item.id}
-            editPath="/settings/geofence"
-            endpoint="geofences"
-            onReload={refreshGeofences}
-          />
-        </Card>
+    <ListCard title={title}>
+      {places.map((place) => (
+        <ListRow
+          key={place.id}
+          icon={<PlaceIcon />}
+          title={place.name}
+          description={describe(place)}
+          onClick={onSelect ? () => onSelect(place) : undefined}
+        />
       ))}
-    </Box>
+    </ListCard>
   );
 };
 
