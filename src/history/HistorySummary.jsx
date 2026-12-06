@@ -30,13 +30,13 @@ export const buildDaySegments = (trips, from, to) => {
 
 const Tile = ({ label, value, loading }) => (
   <Box sx={{ minWidth: 0 }}>
-    <Typography variant="caption" color="text.secondary" noWrap component="div">
+    <Typography variant="caption" color="text.secondary" component="div" sx={{ lineHeight: 1.3 }}>
       {label}
     </Typography>
     {loading ? (
       <Skeleton width="80%" height={32} />
     ) : (
-      <Typography noWrap sx={{ fontSize: 20, fontWeight: 700, lineHeight: 1.4 }}>
+      <Typography sx={{ fontSize: 20, fontWeight: 700, lineHeight: 1.3, textWrap: 'balance' }}>
         {value}
       </Typography>
     )}
@@ -61,7 +61,13 @@ const HistorySummary = ({ report, from, to }) => {
         gap: 1.5,
       }}
     >
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1.5 }}>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.7fr)',
+          gap: 1.5,
+        }}
+      >
         <Tile
           label={t('historyDistance')}
           value={formatDistance(totalDistance(summary, trips))}

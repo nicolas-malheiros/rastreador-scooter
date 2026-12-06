@@ -113,7 +113,13 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
     try {
       let url = null;
       if (live) {
-        url = await createServerShareLink(deviceId);
+        try {
+          url = await createServerShareLink(deviceId);
+        } catch (error) {
+          // Link ao vivo indisponível: avisa e segue com a localização atual, se houver.
+          if (error?.code !== 'conflict' || !hasLocation) throw error;
+          onNotify(t('sheetLiveShareUnavailable'), 'info');
+        }
       }
       if (!url && hasLocation) {
         url = googleMapsLink(position.latitude, position.longitude);

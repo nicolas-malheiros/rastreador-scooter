@@ -12,7 +12,7 @@ const DayPicker = ({ value, onChange }) => {
   const yesterday = dayjs().subtract(1, 'day').format(DATE_FORMAT);
   const custom = value !== today && value !== yesterday;
 
-  const chipSx = { height: 40, px: 0.5, fontWeight: 600, fontSize: '0.875rem' };
+  const chipSx = { height: 44, px: 0.5, fontWeight: 600, fontSize: '0.875rem' };
 
   const openPicker = (event) => {
     try {

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -30,6 +30,7 @@ import { useAdministrator } from '../common/util/permissions';
 import { getVehicleStatus, isPositionLive } from '../common/util/vehicleStatus';
 import { formatSpeed } from '../common/util/format';
 import { mapIconKey, mapIcons } from '../map/core/preloadImages';
+import { focusPosition } from '../map/main/cameraUtil';
 import useDayReport from '../history/useDayReport';
 import { TripItem } from '../history/TimelineItem';
 import VehicleStats from './vehicle/VehicleStats';
@@ -47,6 +48,8 @@ import {
 } from './vehicle/vehicleUtils';
 
 const RECENT_TRIPS = 3;
+// Animação do sheet (300 ms) + transição do padding do mapa (250 ms).
+const REFOCUS_DELAY_MS = 450;
 
 // Nova renderização periódica para manter "parada há 12 min" correto.
 const useTicker = (intervalMs) => {
@@ -109,38 +112,60 @@ const VehicleHeader = ({ device, position, speedUnit, onClose, panel }) => {
         </Box>
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography
-          component="h2"
-          noWrap
-          sx={{ fontSize: malveon.typography.size.lg, fontWeight: 700, lineHeight: 1.25 }}
-        >
-          {device.name}
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minWidth: 0 }}>
+        {/* Linha 1: nome e bateria. Linha 2: a frase de status tem a largura toda e pode
+            quebrar em duas linhas (nunca reticências). */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+          <Typography
+            component="h2"
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              fontSize: malveon.typography.size.lg,
+              fontWeight: 700,
+              lineHeight: 1.25,
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {device.name}
+          </Typography>
+          {level != null && (
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.25,
+                flexShrink: 0,
+                color: batteryColor(malveon, level) || 'text.secondary',
+              }}
+              aria-label={`${t('vehicleBattery')} ${level}%`}
+            >
+              <BatteryIcon sx={{ fontSize: 18, transform: 'rotate(90deg)' }} />
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{`${level}%`}</Typography>
+            </Box>
+          )}
+        </Box>
+        <Box sx={{ display: 'flex', gap: 0.75, minWidth: 0, mt: 0.25 }}>
           <Box
             component="span"
-            sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, backgroundColor: color }}
+            sx={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              flexShrink: 0,
+              backgroundColor: color,
+              alignSelf: 'flex-start',
+              mt: '6px',
+            }}
           />
-          <Typography variant="body2" color="text.secondary" noWrap sx={{ fontWeight: 500 }}>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ fontWeight: 500, lineHeight: 1.35, overflowWrap: 'anywhere' }}
+          >
             {statusPhrase(t, device, position, speedUnit)}
           </Typography>
         </Box>
       </Box>
-      {level != null && (
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.25,
-            flexShrink: 0,
-            color: batteryColor(malveon, level) || 'text.secondary',
-          }}
-          aria-label={`${t('vehicleBattery')} ${level}%`}
-        >
-          <BatteryIcon sx={{ fontSize: 20, transform: 'rotate(90deg)' }} />
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{`${level}%`}</Typography>
-        </Box>
-      )}
       {onClose && (
         <IconButton
           onClick={onClose}
@@ -188,10 +213,13 @@ const VehicleBody = ({ deviceId, device, position, speedUnit }) => {
   const theme = useTheme();
   const { malveon } = theme;
   const admin = useAdministrator();
+  // Quem abre um link ao vivo entra como usuário temporário: sem relatórios (o Traccar
+  // responde 400), sem histórico nem Lugares.
+  const temporary = useSelector((state) => Boolean(state.session.user?.temporary));
 
   const engine = useEngineCommands(deviceId);
   const today = useTodayRange();
-  const report = useDayReport(deviceId, today.from, today.to, {
+  const report = useDayReport(temporary ? null : deviceId, today.from, today.to, {
     stops: false,
     refreshMs: 5 * 60 * 1000,
   });
@@ -293,43 +321,47 @@ const VehicleBody = ({ deviceId, device, position, speedUnit }) => {
         onNotify={notify}
       />
 
-      <TodaySummary report={report} />
+      {!temporary && <TodaySummary report={report} />}
 
       {/* Altura cheia */}
-      <Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
-          <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>
-            {t('sheetRecentTrips')}
-          </Typography>
-          <Button
-            size="small"
-            onClick={() => navigate(historyLink(deviceId))}
-            sx={{ minHeight: 44, fontWeight: 600 }}
-          >
-            {t('sheetSeeHistory')}
-          </Button>
+      {!temporary && (
+        <Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: 0.5 }}>
+            <Typography variant="body2" sx={{ fontWeight: 600, flex: 1 }}>
+              {t('sheetRecentTrips')}
+            </Typography>
+            <Button
+              size="small"
+              onClick={() => navigate(historyLink(deviceId))}
+              sx={{ minHeight: 44, fontWeight: 600 }}
+            >
+              {t('sheetSeeHistory')}
+            </Button>
+          </Box>
+          {recentTrips.length ? (
+            recentTrips.map((trip, index) => (
+              <TripItem
+                key={`${trip.startTime}-${trip.endTime}`}
+                trip={trip}
+                speedUnit={speedUnit}
+                connectorTop={index > 0}
+                connectorBottom={index < recentTrips.length - 1}
+                onClick={() => navigate(replayLink(deviceId, trip.startTime, trip.endTime))}
+              />
+            ))
+          ) : (
+            <Typography variant="body2" color="text.secondary">
+              {report.loading ? '…' : t('sheetNoTripsToday')}
+            </Typography>
+          )}
         </Box>
-        {recentTrips.length ? (
-          recentTrips.map((trip, index) => (
-            <TripItem
-              key={`${trip.startTime}-${trip.endTime}`}
-              trip={trip}
-              speedUnit={speedUnit}
-              connectorTop={index > 0}
-              connectorBottom={index < recentTrips.length - 1}
-              onClick={() => navigate(replayLink(deviceId, trip.startTime, trip.endTime))}
-            />
-          ))
-        ) : (
-          <Typography variant="body2" color="text.secondary">
-            {report.loading ? '…' : t('sheetNoTripsToday')}
-          </Typography>
-        )}
-      </Box>
+      )}
 
       <VehicleStats device={device} position={position} speedUnit={speedUnit} advanced={admin} />
 
-      <LinkRow icon={FenceIcon} label={t('sheetPlaces')} onClick={() => navigate('/geofences')} />
+      {!temporary && (
+        <LinkRow icon={FenceIcon} label={t('sheetPlaces')} onClick={() => navigate('/geofences')} />
+      )}
 
       {admin && (
         <Button
@@ -397,6 +429,25 @@ const VehicleSheet = ({
   const speedUnit = useAttributePreference('speedUnit', 'kmh');
   const [snap, setSnap] = useState(initialSnap);
 
+  // Na altura cheia o sheet cobre o marcador (aceito, como no Life360). Ao sair dela, espera o
+  // padding do mapa assentar e reenquadra a scooter na área visível.
+  const positionRef = useRef(position);
+  positionRef.current = position;
+  const refocusTimerRef = useRef(0);
+  useEffect(() => () => clearTimeout(refocusTimerRef.current), []);
+  const handleSnapChange = useCallback((next) => {
+    setSnap((previous) => {
+      if (previous === 'full' && next !== 'full') {
+        clearTimeout(refocusTimerRef.current);
+        refocusTimerRef.current = setTimeout(() => {
+          const current = positionRef.current;
+          if (current) focusPosition(current, { duration: 600 });
+        }, REFOCUS_DELAY_MS);
+      }
+      return next;
+    });
+  }, []);
+
   const open = Boolean(device);
 
   useEffect(() => {
@@ -456,7 +507,7 @@ const VehicleSheet = ({
   return (
     <BottomSheet
       snap={snap}
-      onSnapChange={setSnap}
+      onSnapChange={handleSnapChange}
       onHeightChange={onHeightChange}
       bottomOffset={bottomOffset ?? theme.dimensions.bottomBarHeight}
       peekContent={header}

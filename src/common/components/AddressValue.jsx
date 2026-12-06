@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { Link } from '@mui/material';
+import { Box, Link } from '@mui/material';
 import { useTranslation } from './LocalizationProvider';
 import { useCatch } from '../../reactHelper';
 import { formatAddress } from '../util/formatter';
 import { usePreference } from '../util/preferences';
 import fetchOrThrow from '../util/fetchOrThrow';
+
+// "-26,9165; -49,0622" (pt-BR: vírgula decimal, ponto e vírgula entre os números).
+const coordinateFormatter = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+const shortCoordinates = (latitude, longitude) =>
+  `${coordinateFormatter.format(Number(latitude))}; ${coordinateFormatter.format(Number(longitude))}`;
 
 // Endereços já resolvidos, por coordenada arredondada (~11 m), para não repetir o geocode
 // a cada atualização de posição da scooter parada.
@@ -80,7 +88,18 @@ const AddressValue = ({ latitude, longitude, originalAddress, autoLoad = false }
   }
   if (autoLoad) {
     if (autoState === 'loading') return t('sheetAddressLoading');
-    return formatAddress({ latitude, longitude }, coordinateFormat);
+    // Sem geocoder (ou sem resposta): texto amigável e coordenadas curtas como apoio.
+    return (
+      <>
+        {t('sheetAddressUnavailable')}
+        <Box
+          component="span"
+          sx={{ display: 'block', color: 'text.secondary', typography: 'caption', mt: 0.25 }}
+        >
+          {shortCoordinates(latitude, longitude)}
+        </Box>
+      </>
+    );
   }
   if (addressEnabled) {
     return (
