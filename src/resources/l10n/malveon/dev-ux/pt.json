@@ -4,5 +4,18 @@
   "uxStatusOffline": "Sem sinal",
   "uxStatusNoData": "A aguardar o primeiro sinal",
   "uxUnderConstructionTitle": "Em construção",
-  "uxUnderConstructionText": "Este ecrã está a ser preparado para a nova versão da Malveon."
+  "uxUnderConstructionText": "Este ecrã está a ser preparado para a nova versão da Malveon.",
+  "uxNavMap": "Mapa",
+  "uxNavHistory": "Histórico",
+  "uxNavAlerts": "Alertas",
+  "uxNavAccount": "Conta",
+  "uxNavAdmin": "Admin",
+  "uxLoginTagline": "A sua scooter, sempre à vista.",
+  "uxLoginError": "E-mail ou palavra-passe incorretos. Confirme e tente novamente.",
+  "uxLoginConnectionError": "Não foi possível ligar. Verifique a internet e tente novamente.",
+  "uxLoginForgot": "Esqueci-me da palavra-passe",
+  "uxLoginForgotMessage": "Olá! Esqueci-me da palavra-passe da minha conta Malveon.",
+  "uxLoginLanguage": "Idioma",
+  "uxLoginNoAccount": "Ainda não tem conta?",
+  "loginRegister": "Criar conta"
 }

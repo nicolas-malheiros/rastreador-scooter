@@ -14,17 +14,21 @@ const surfaces = {
     background: '#f3f4f6',
     paper: '#ffffff',
     elevated: '#ffffff',
+    sunken: '#e9ebef',
     border: 'rgba(15, 17, 21, 0.08)',
     textPrimary: '#0f1115',
     textSecondary: '#4b5563',
+    textDisabled: '#9ca3af',
   },
   dark: {
     background: '#0f1115',
     paper: '#14171c',
     elevated: '#1b1f26',
+    sunken: '#0a0c0f',
     border: 'rgba(255, 255, 255, 0.08)',
     textPrimary: '#f3f4f6',
     textSecondary: '#9ca3af',
+    textDisabled: '#6b7280',
   },
 };
 
@@ -63,10 +67,13 @@ const spacing = {
   base: 4,
   touchTarget: 44,
   buttonHeightMobile: 48,
+  bottomNavHeight: 64,
+  navRailWidth: 72,
 };
 
+// Inter auto-hospedada (@fontsource/inter, latin 400–700), importada no AppThemeProvider.
 const typography = {
-  fontFamily: 'Roboto,Segoe UI,Helvetica Neue,Arial,sans-serif',
+  fontFamily: 'Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica Neue,Arial,sans-serif',
   size: { xs: 12, sm: 14, md: 16, lg: 20, xl: 24, xxl: 32 },
   weight: { medium: 500, semibold: 600, bold: 700 },
 };

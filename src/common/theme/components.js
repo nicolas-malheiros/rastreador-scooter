@@ -1,9 +1,44 @@
 import tokens from './tokens';
 
+const { radius, spacing } = tokens;
+const shadowsOf = (theme) => theme.malveon?.shadow ?? tokens.shadows.light;
+
 export default {
+  MuiUseMediaQuery: {
+    defaultProps: {
+      noSsr: true,
+    },
+  },
+  MuiButton: {
+    defaultProps: {
+      disableElevation: true,
+    },
+    styleOverrides: {
+      root: {
+        textTransform: 'none',
+        borderRadius: radius.control,
+        fontWeight: tokens.typography.weight.semibold,
+      },
+      sizeSmall: {
+        minHeight: 32,
+      },
+      sizeMedium: {
+        height: '40px',
+      },
+      sizeLarge: {
+        minHeight: spacing.buttonHeightMobile,
+        fontSize: '1rem',
+      },
+    },
+  },
+  MuiFab: {
+    styleOverrides: {
+      root: ({ theme }) => ({ textTransform: 'none', boxShadow: shadowsOf(theme).md }),
+    },
+  },
   MuiTab: {
     styleOverrides: {
-      root: { textTransform: 'none' },
+      root: { textTransform: 'none', fontWeight: tokens.typography.weight.semibold },
     },
   },
   MuiToggleButton: {
@@ -11,26 +46,72 @@ export default {
       root: { textTransform: 'none' },
     },
   },
-  MuiUseMediaQuery: {
+  MuiCard: {
     defaultProps: {
-      noSsr: true,
+      elevation: 0,
+    },
+    styleOverrides: {
+      root: ({ theme }) => ({
+        borderRadius: radius.card,
+        boxShadow: shadowsOf(theme).sm,
+      }),
+    },
+  },
+  MuiChip: {
+    styleOverrides: {
+      root: {
+        borderRadius: radius.pill,
+        fontWeight: tokens.typography.weight.medium,
+      },
     },
   },
   MuiOutlinedInput: {
     styleOverrides: {
       root: ({ theme }) => ({
         backgroundColor: theme.palette.background.default,
+        borderRadius: radius.control,
       }),
     },
   },
-  MuiButton: {
+  MuiDialog: {
     styleOverrides: {
-      root: {
-        textTransform: 'none',
-        borderRadius: tokens.radius.control,
-      },
-      sizeMedium: {
-        height: '40px',
+      paper: ({ theme }) => ({
+        borderRadius: radius.card,
+        boxShadow: shadowsOf(theme).lg,
+        backgroundImage: 'none',
+      }),
+    },
+  },
+  MuiMenu: {
+    styleOverrides: {
+      paper: ({ theme }) => ({
+        borderRadius: radius.control,
+        boxShadow: shadowsOf(theme).md,
+      }),
+    },
+  },
+  MuiBottomNavigation: {
+    styleOverrides: {
+      root: ({ theme }) => ({
+        height: spacing.bottomNavHeight,
+        backgroundColor: theme.palette.background.paper,
+      }),
+    },
+  },
+  MuiBottomNavigationAction: {
+    styleOverrides: {
+      root: ({ theme }) => ({
+        minWidth: 0,
+        color: theme.palette.text.secondary,
+        '&.Mui-selected': { color: theme.palette.primary.main },
+      }),
+      label: {
+        fontSize: '0.75rem',
+        fontWeight: tokens.typography.weight.medium,
+        '&.Mui-selected': {
+          fontSize: '0.75rem',
+          fontWeight: tokens.typography.weight.semibold,
+        },
       },
     },
   },
@@ -45,6 +126,11 @@ export default {
         vertical: 'bottom',
         horizontal: 'center',
       },
+    },
+  },
+  MuiSnackbarContent: {
+    styleOverrides: {
+      root: { borderRadius: radius.control },
     },
   },
   MuiTooltip: {

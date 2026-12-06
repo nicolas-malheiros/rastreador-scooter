@@ -7,9 +7,14 @@ body {
   padding: 0;
 }
 
+body {
+  /* cor do tema atual (AppThemeProvider); antes do React, a do sistema */
+  background: var(--malveon-bg, #f3f4f6);
+}
+
 @media (prefers-color-scheme: dark) {
   body {
-    background: black;
+    background: var(--malveon-bg, #0f1115);
   }
 }
 
