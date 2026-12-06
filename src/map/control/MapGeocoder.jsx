@@ -88,6 +88,8 @@ const MapGeocoder = () => {
         element.className = 'maplibregl-ctrl maplibregl-ctrl-group';
         const button = document.createElement('button');
         button.type = 'button';
+        button.title = t('mapUiAddressSearch');
+        button.setAttribute('aria-label', t('mapUiAddressSearch'));
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = () => setAnchorEl(button);
         element.appendChild(button);
@@ -102,7 +104,7 @@ const MapGeocoder = () => {
     };
     map.addControl(control, theme.direction === 'rtl' ? 'top-left' : 'top-right');
     return () => map.removeControl(control);
-  }, [theme.direction, classes.button]);
+  }, [theme.direction, classes.button, t]);
 
   const onSelect = (feature) => {
     const [minX, minY, maxX, maxY] = feature.bbox;

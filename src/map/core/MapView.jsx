@@ -11,6 +11,8 @@ import { mapImages } from './preloadImages';
 import { AUTO_MAP_STYLE } from './useMapStyles';
 import useMapStyleSelection from './useMapStyleSelection';
 import { useAsyncTask } from '../../reactHelper';
+import { useTranslation } from '../../common/components/LocalizationProvider';
+import applyMapLocale from './mapLocale';
 
 const element = document.createElement('div');
 element.style.width = '100%';
@@ -111,6 +113,7 @@ const isOpenFreeMap = (style) =>
 // `hidden`: mantém o mapa invisível sobre o fundo do tema (ex.: antes da câmera inicial).
 const MapView = ({ children, minimal, hidden }) => {
   const theme = useTheme();
+  const t = useTranslation();
 
   const containerRef = useRef(null);
 
@@ -124,6 +127,11 @@ const MapView = ({ children, minimal, hidden }) => {
       setSelectedId(AUTO_MAP_STYLE);
     }
   }, [resolvedStyle, setSelectedId]);
+
+  // Antes dos efeitos que adicionam controles (os de layout rodam primeiro).
+  useLayoutEffect(() => {
+    applyMapLocale(map, t);
+  }, [t]);
 
   useAsyncTask(async () => {
     if (theme.direction === 'rtl') {
@@ -143,7 +151,7 @@ const MapView = ({ children, minimal, hidden }) => {
       map.removeControl(navigation);
       map.removeControl(attribution);
     };
-  }, [theme.direction, minimal]);
+  }, [theme.direction, minimal, t]);
 
   useEffect(() => {
     if (maxZoom) {

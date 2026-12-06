@@ -4,6 +4,7 @@ import { makeStyles } from 'tss-react/mui';
 import { createRoot } from 'react-dom/client';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import { map } from '../core/MapView';
+import { useTranslation } from '../../common/components/LocalizationProvider';
 
 const useStyles = makeStyles()((theme) => ({
   button: {
@@ -21,6 +22,7 @@ const useStyles = makeStyles()((theme) => ({
 
 const MapNotification = ({ enabled, onClick }) => {
   const theme = useTheme();
+  const t = useTranslation();
   const { classes } = useStyles();
 
   const onClickRef = useRef(onClick);
@@ -37,6 +39,8 @@ const MapNotification = ({ enabled, onClick }) => {
         container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
         const button = document.createElement('button');
         button.type = 'button';
+        button.title = t('mapUiAlerts');
+        button.setAttribute('aria-label', t('mapUiAlerts'));
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = () => onClickRef.current();
         container.appendChild(button);
@@ -52,7 +56,7 @@ const MapNotification = ({ enabled, onClick }) => {
     };
     map.addControl(control, theme.direction === 'rtl' ? 'top-left' : 'top-right');
     return () => map.removeControl(control);
-  }, [theme.direction, classes.button]);
+  }, [theme.direction, classes.button, t]);
 
   useEffect(() => {
     buttonRef.current?.classList.toggle('active', enabled);
