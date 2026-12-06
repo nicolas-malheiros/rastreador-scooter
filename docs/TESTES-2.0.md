@@ -52,9 +52,9 @@ Credenciais de teste: topo de `scripts/seed-dev.ps1`. Clientes: ativo@, vencendo
 | T6 | Como chegar / Compartilhar / Bloquear (só "Scooter de teste") | admin | 375 | parcial | Como chegar e Compartilhar presentes; Bloquear some e aparece "Este rastreador não aceita bloqueio remoto." (scooter OsmAnd não aceita comandos). Abrir Maps, copiar link e confirmação de bloqueio não testados | — |
 | T7 | Cliente sem scooter: empty state com suporte | cliente | 375 (escuro) | ok | "Nenhuma scooter por aqui ainda" + "Falar com o suporte", sem KPIs nem mapa-múndi | — |
 | T8 | Histórico: Hoje, Ontem, dia vazio, viagem, replay | qualquer | 375 | parcial ok | Hoje, Ontem ("Sem viagens neste dia"), viagem → replay com player; "Escolher dia" não testado | B1, B4 [dev-mobile] |
-| T9 | Alertas: feed vazio, evento, badge, interruptor | qualquer | 375 | parcial | Feed amigável; interruptor cria/remove `ignitionOn:web` no Traccar local. Badge ao vivo não verificado (sem notificação ativa o Traccar não empurra o evento) | — |
-| T10 | Lugares: criar, editar raio, apagar | qualquer | — | não testado | Lugares lista "Zona Segura" e tem "Novo lugar"; criar/editar raio/apagar não executados | — |
-| T11 | Conta: nome, senha de teste, tema, Sair | qualquer | 375 | parcial | Tema Escuro troca sem recarregar; Sair ok; Conta do cliente mostra "Minha assinatura"; trocar nome/senha não testados | — |
+| T9 | Alertas: feed vazio, evento, badge, interruptor | qualquer | 375 | ok | Feed amigável com ícones; interruptor "A scooter for ligada" cria/remove `ignitionOn:web` no Traccar local; com a notificação ativa, ignição ligada gerou o badge "1" em Alertas (chegou com atraso de alguns segundos), que some ao abrir Alertas. O badge não sobrevive a recarregar a página (estado só em memória) | — |
+| T10 | Lugares: criar, editar raio, apagar | qualquer | 375 | ok | Novo lugar (nome + raio 150 m) cria círculo no Traccar; editar raio para 210 m salva; Apagar pede confirmação ("Apagar este lugar?") e remove. Nomes consistentes ("Lugares", "lugar") | — |
+| T11 | Conta: nome, senha de teste, tema, Sair | qualquer | 375 | ok | Perfil: nome alterado e salvo (confirmado em `/api/session`); Trocar senha: senhas diferentes desabilitam Salvar com "As senhas não são iguais"; senha válida mostra "Senha alterada"; tema muda sem recarregar; Sair ok. Senha e nome de teste revertidos | — |
 | T12 | Rotas técnicas por URL redirecionam para `/` | cliente | 375 (cliente) | ok | `/settings/preferences`, `/settings/server`, `/reports/logs`, `/admin/clients`, `/admin` redirecionam para `/` | — |
 | T13 | Modo administrador: Clientes, Relatórios, Config. avançadas | admin | 375 | parcial | `/admin` e `/admin/clients` ok, sem rolagem horizontal; renovar/suspender, Relatórios avançados e Config. avançadas não testados | B6 |
 | T14 | 2+ scooters: avatares, trocar seleção, câmera | admin | 375, 768 | ok | 5 scooters: fileira de avatares, trocar seleção, câmera voa, marcador visível acima do sheet. Em 1280/1440 a fileira não existe (B7) | B7 [dev-front] |
@@ -119,7 +119,7 @@ Formato: `B<n> [dono] título` · severidade · passos · esperado vs obtido · 
 
 ## Resumo final
 
-- Fluxos: **7 ok** (T1, T2, T3, T5, T7, T12, T14), **6 parciais** (T4, T6, T8, T9, T11, T13), **2 não testados** (T10, T15). Nenhuma falha bloqueante encontrada.
+- Fluxos: **10 ok** (T1, T2, T3, T5, T7, T9, T10, T11, T12, T14), **3 parciais** (T4, T6, T8, T13 em andamento), **1 não testado** (T15). Nenhuma falha bloqueante encontrada.
 - Bugs por dono: dev-mobile B1, B2, B3, B4 (baixos); dev-front B5 (baixo/ambiente) e B7 (médio); B6 (baixo) dividido entre dev-front-2, dev-mobile e dev-ux.
 - Bloqueia a entrega: nada confirmado. Falta rodar T10, T15, o restante de T6/T9/T11/T13, tema claro e os viewports 360/768/1280/1440 por fluxo. B7 precisa de decisão do tech-lead.
 - `npm run lint` e `npm run build` verdes na branch integrada.
