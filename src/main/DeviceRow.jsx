@@ -1,60 +1,20 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { makeStyles } from 'tss-react/mui';
-import {
-  Avatar,
-  Box,
-  Card,
-  CardActionArea,
-  Chip,
-  Collapse,
-  IconButton,
-  Typography,
-} from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { Box, ButtonBase, Chip, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import BatteryFullIcon from '@mui/icons-material/BatteryFull';
 import BatteryAlertIcon from '@mui/icons-material/BatteryAlert';
-import ReportProblemIcon from '@mui/icons-material/ReportProblem';
-import VpnKeyIcon from '@mui/icons-material/VpnKey';
-import RouteIcon from '@mui/icons-material/Route';
-import PlaceIcon from '@mui/icons-material/Place';
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
+import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined';
 import { devicesActions } from '../store';
-import { formatStatus, getStatusColor } from '../common/util/formatter';
 import { useTranslation } from '../common/components/LocalizationProvider';
-import { mapIconKey, mapIcons } from '../map/core/preloadImages';
+import { mapIconKey } from '../map/core/preloadImages';
 import { useAdministrator } from '../common/util/permissions';
 import { useAttributePreference } from '../common/util/preferences';
+import VehicleAvatar from './home/VehicleAvatar';
+import { vehicleStatusText } from './home/statusText';
 
-dayjs.extend(relativeTime);
+const LOW_BATTERY = 20;
 
-const useStyles = makeStyles()((theme) => ({
-  icon: {
-    width: '32px',
-    height: '32px',
-    filter: 'brightness(0) invert(1)',
-  },
-  card: {
-    borderRadius: 16,
-    marginBottom: 8,
-    marginRight: 8,
-    marginLeft: 8,
-    backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255, 255, 255, 0.05)' : '#ffffff',
-    boxShadow: theme.palette.mode === 'dark' ? 'none' : '0 2px 10px rgba(0,0,0,0.05)',
-  },
-  selectedCard: {
-    border: `2px solid ${theme.palette.primary.main}`,
-  },
-  avatar: {
-    width: 56,
-    height: 56,
-    backgroundColor: theme.palette.primary.main,
-  },
-  success: { color: theme.palette.success.main },
-  warning: { color: theme.palette.warning.main },
-  error: { color: theme.palette.error.main },
-  neutral: { color: theme.palette.neutral.main },
-}));
+const hasValue = (value) => value !== undefined && value !== null && value !== '';
 
 // Energia externa cortada: GT06 envia 'charge' (false = sem alimentação externa);
 // outros protocolos enviam 'power' em volts.
@@ -66,152 +26,71 @@ const isPowerCut = (position) => {
   return power !== undefined && power !== null && Number(power) < 1;
 };
 
-const DeviceRow = ({ devices, index }) => {
-  const { classes, cx } = useStyles();
+// Linha da lista de scooters: avatar com anel de status, nome, frase de status e bateria.
+// Tocar seleciona; as ações (bloqueio, histórico, lugares) vivem só no sheet.
+const DeviceRow = ({ device, now }) => {
   const dispatch = useDispatch();
   const t = useTranslation();
-  const navigate = useNavigate();
-
+  const { malveon } = useTheme();
   const admin = useAdministrator();
-  const selectedDeviceId = useSelector((state) => state.devices.selectedId);
 
-  const item = devices[index];
-  const position = useSelector((state) => state.session.positions[item.id]);
+  const selected = useSelector((state) => state.devices.selectedId === device.id);
+  const position = useSelector((state) => state.session.positions[device.id]);
+  const speedUnit = useAttributePreference('speedUnit', 'kmh');
 
-  const devicePrimary = useAttributePreference('devicePrimary', 'name');
-
-  const primaryValue = item[devicePrimary] || item.name;
-
-  const secondaryText = () => {
-    let status;
-    if (item.status === 'online' || !item.lastUpdate) {
-      status = formatStatus(item.status, t);
-    } else {
-      status = dayjs(item.lastUpdate).fromNow();
-    }
-    return <span className={classes[getStatusColor(item.status)]}>{status}</span>;
-  };
-
-  const renderBatteryIcon = () => {
-    if (!position || !position.attributes.hasOwnProperty('batteryLevel')) return null;
-    const level = position.attributes.batteryLevel;
-    return level > 20 ? (
-      <BatteryFullIcon fontSize="small" />
-    ) : (
-      <BatteryAlertIcon fontSize="small" />
-    );
-  };
-
-  const getBatteryColor = () => {
-    if (!position || !position.attributes.hasOwnProperty('batteryLevel')) return 'default';
-    if (position.attributes.batteryLevel < 20) return 'error';
-    if (position.attributes.batteryLevel < 70) return 'warning';
-    return 'success';
-  };
+  const { status, text } = vehicleStatusText(t, device, position, now, speedUnit);
+  const batteryLevel = position?.attributes?.batteryLevel;
+  const showBattery = hasValue(batteryLevel);
+  const lowBattery = showBattery && batteryLevel < LOW_BATTERY;
 
   return (
-    <div style={{ position: 'relative' }}>
-      <Card
-        elevation={0}
-        className={cx(classes.card, selectedDeviceId === item.id && classes.selectedCard)}
-      >
-        <CardActionArea
-          onClick={() => dispatch(devicesActions.selectId(item.id))}
-          disabled={!admin && item.disabled}
-          sx={{ padding: 2, display: 'flex', alignItems: 'center', gap: 2 }}
-        >
-          <Avatar className={classes.avatar}>
-            <img className={classes.icon} src={mapIcons[mapIconKey(item.category)]} alt="" />
-          </Avatar>
-
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="subtitle1" fontWeight="bold" noWrap>
-              {primaryValue}
-            </Typography>
-            <Typography variant="body2" color="textSecondary" noWrap>
-              {secondaryText()}
-            </Typography>
-          </Box>
-
-          {position && (
-            <Box
-              sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-end' }}
-            >
-              {position.attributes.hasOwnProperty('ignition') && (
-                <Chip
-                  size="small"
-                  variant="outlined"
-                  icon={
-                    <VpnKeyIcon
-                      fontSize="small"
-                      className={position.attributes.ignition ? classes.success : classes.neutral}
-                    />
-                  }
-                  label={t(position.attributes.ignition ? 'deviceIgnitionOn' : 'deviceIgnitionOff')}
-                  color={position.attributes.ignition ? 'success' : 'default'}
-                  sx={{ height: 24, fontSize: '0.7rem' }}
-                />
-              )}
-              {position.attributes.hasOwnProperty('batteryLevel') && (
-                <Chip
-                  size="small"
-                  variant="filled"
-                  icon={renderBatteryIcon()}
-                  label={`${position.attributes.batteryLevel}%`}
-                  color={getBatteryColor()}
-                  sx={{ height: 24, fontSize: '0.7rem' }}
-                />
-              )}
-              {isPowerCut(position) && (
-                <Chip
-                  size="small"
-                  variant="filled"
-                  color="error"
-                  icon={<ReportProblemIcon fontSize="small" />}
-                  label={t('devicePowerCut')}
-                  sx={{ height: 24, fontSize: '0.7rem', animation: 'pulse 1.5s infinite' }}
-                />
-              )}
-            </Box>
-          )}
-        </CardActionArea>
-        <Collapse in={selectedDeviceId === item.id} timeout="auto" unmountOnExit>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-around',
-              gap: 4,
-              py: 3,
-              px: 2,
-              borderTop: '1px solid rgba(128,128,128,0.1)',
-            }}
-          >
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <IconButton
-                color="primary"
-                onClick={() => navigate(`/reports/combined?deviceId=${item.id}`)}
-              >
-                <RouteIcon />
-              </IconButton>
-              <Typography variant="caption">{t('deviceActionHistory')}</Typography>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <IconButton color="primary" onClick={() => navigate('/geofences')}>
-                <PlaceIcon />
-              </IconButton>
-              <Typography variant="caption">{t('sharedGeofences')}</Typography>
-            </Box>
-          </Box>
-        </Collapse>
-      </Card>
-      <style>{`
-        @keyframes pulse {
-          0% { opacity: 1; }
-          50% { opacity: 0.5; }
-          100% { opacity: 1; }
-        }
-      `}</style>
-    </div>
+    <ButtonBase
+      onClick={() => dispatch(devicesActions.selectId(device.id))}
+      disabled={!admin && device.disabled}
+      aria-current={selected || undefined}
+      sx={{
+        width: '100%',
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.5,
+        px: 1.5,
+        py: 1.25,
+        textAlign: 'start',
+        borderRadius: `${malveon.radius.control}px`,
+        backgroundColor: selected ? 'action.selected' : 'transparent',
+        '&:hover': { backgroundColor: selected ? 'action.selected' : 'action.hover' },
+      }}
+    >
+      <VehicleAvatar iconKey={mapIconKey(device.category)} status={status} size={48} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap sx={{ fontWeight: malveon.typography.weight.semibold }}>
+          {device.name}
+        </Typography>
+        <Typography noWrap variant="body2" sx={{ color: 'text.secondary' }}>
+          {text}
+        </Typography>
+      </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+        {showBattery && (
+          <Chip
+            size="small"
+            variant="outlined"
+            color={lowBattery ? 'warning' : 'default'}
+            icon={lowBattery ? <BatteryAlertIcon /> : <BatteryFullIcon />}
+            label={`${Math.round(batteryLevel)}%`}
+            aria-label={`${t('homeBattery')} ${Math.round(batteryLevel)}%`}
+          />
+        )}
+        {position && isPowerCut(position) && (
+          <Chip
+            size="small"
+            color="error"
+            icon={<ReportProblemOutlinedIcon />}
+            label={t('devicePowerCut')}
+          />
+        )}
+      </Box>
+    </ButtonBase>
   );
 };
 
