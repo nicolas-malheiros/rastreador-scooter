@@ -68,7 +68,7 @@ const DeviceChips = ({ devices, value, onChange }) => {
                 }}
               />
             }
-            sx={{ height: 40, fontWeight: 600, flexShrink: 0 }}
+            sx={{ height: 44, fontWeight: 600, flexShrink: 0 }}
           />
         );
       })}

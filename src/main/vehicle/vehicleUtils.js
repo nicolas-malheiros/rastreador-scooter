@@ -99,6 +99,20 @@ export const shareOrCopy = async ({ title, text, url }) => {
   return (await copyToClipboard(`${text} ${url}`)) ? 'copied' : 'failed';
 };
 
+// Traccar 6 responde JSON {"token","expiration"}; versões antigas, o token em texto puro.
+export const parseShareToken = (body) => {
+  const text = (body || '').trim();
+  if (text.startsWith('{')) {
+    try {
+      const token = JSON.parse(text)?.token;
+      return typeof token === 'string' ? token.trim() : '';
+    } catch {
+      return '';
+    }
+  }
+  return text.replace(/^"|"$/g, '');
+};
+
 // Cria um link temporário de acompanhamento ao vivo no servidor Traccar.
 // Versões novas usam /api/share/device; versões antigas /api/devices/share.
 export const createServerShareLink = async (deviceId, hours = 24) => {
@@ -110,8 +124,14 @@ export const createServerShareLink = async (deviceId, hours = 24) => {
       body: new URLSearchParams({ deviceId, expiration }),
     });
     if (response.ok) {
-      const token = (await response.text()).trim();
+      const token = parseShareToken(await response.text());
       if (token) return `${window.location.origin}/?token=${encodeURIComponent(token)}`;
+    } else if (response.status === 409) {
+      // Traccar 6 cria um usuário temporário por usuário + scooter no 1º link e responde 409
+      // nos seguintes: o link ao vivo não pode ser gerado de novo por aqui.
+      const error = new Error('share-conflict');
+      error.code = 'conflict';
+      throw error;
     } else if (response.status !== 404 && response.status !== 405) {
       throw new Error(await response.text());
     }

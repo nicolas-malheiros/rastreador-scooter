@@ -146,14 +146,24 @@ const ReplayPage = () => {
     );
     const top = (topRef.current?.offsetHeight || 56) + 56;
     map.fitBounds(bounds, {
-      padding: { top, bottom: playerHeight + 48, left: 48, right: 72 },
+      padding: { top, bottom: playerHeight + 96, left: 48, right: 72 },
       maxZoom: 17,
       duration: 0,
     });
   }, [positions, playerHeight]);
 
   useEffect(() => {
-    if (mapReady) fitRoute();
+    if (!mapReady) return undefined;
+    // A atribuição compacta abre expandida (de novo quando o estilo termina de carregar) e
+    // cobriria a rota logo acima do player: começa recolhida, o botão "i" continua acessível.
+    const collapseAttribution = () =>
+      document
+        .querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+        .forEach((element) => element.classList.remove('maplibregl-compact-show'));
+    collapseAttribution();
+    map.once('idle', collapseAttribution);
+    fitRoute();
+    return () => map.off('idle', collapseAttribution);
   }, [mapReady, fitRoute]);
 
   const current = positions[Math.min(index, positions.length - 1)];
@@ -328,16 +338,22 @@ const ReplayPage = () => {
             minWidth: 0,
             px: 2,
             py: 0.75,
-            borderRadius: `${malveon.radius.pill}px`,
+            borderRadius: `${malveon.radius.card}px`,
             boxShadow: malveon.shadow.md,
             backgroundImage: 'none',
           }}
         >
-          <Typography component="h1" noWrap sx={{ fontWeight: 700, lineHeight: 1.25 }}>
-            {device ? `${t('historyReplayTitle')} · ${device.name}` : t('historyReplayTitle')}
+          {/* Sem reticências: o nome pode quebrar linha; o período vai na linha de baixo. */}
+          <Typography
+            component="h1"
+            sx={{ fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}
+          >
+            {device ? device.name : t('historyReplayTitle')}
           </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap component="div">
-            {timeRangeLabel(from, to)}
+          <Typography variant="caption" color="text.secondary" component="div">
+            {device
+              ? `${t('historyReplayTitle')} · ${timeRangeLabel(from, to)}`
+              : timeRangeLabel(from, to)}
           </Typography>
         </Paper>
         {admin && hasRoute && (
