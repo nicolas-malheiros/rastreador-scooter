@@ -277,7 +277,14 @@ const LoginPage = () => {
                 type="button"
                 onClick={handleForgot}
                 underline="hover"
-                sx={{ fontWeight: 600, fontSize: '0.875rem', py: 1 }}
+                sx={{
+                  fontWeight: 600,
+                  fontSize: '0.875rem',
+                  minHeight: 44,
+                  px: 0.5,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
               >
                 {t('uxLoginForgot')}
               </Link>
@@ -305,7 +312,15 @@ const LoginPage = () => {
               type="button"
               onClick={() => navigate('/register')}
               underline="hover"
-              sx={{ fontWeight: 600, verticalAlign: 'baseline' }}
+              sx={{
+                fontWeight: 600,
+                fontSize: 'inherit',
+                minHeight: 44,
+                px: 0.5,
+                display: 'inline-flex',
+                alignItems: 'center',
+                verticalAlign: 'middle',
+              }}
             >
               {t('loginRegister')}
             </Link>

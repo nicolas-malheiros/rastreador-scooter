@@ -31,6 +31,28 @@ export default {
       },
     },
   },
+  // Alvo de toque ≥ 44px (plano 2.1/4.3): o IconButton médio padrão do MUI tem 40px.
+  // Os pequenos dentro de campos (ex.: olho da senha) ganham a área por um ::after invisível,
+  // sem mudar a altura do campo.
+  MuiIconButton: {
+    styleOverrides: {
+      sizeMedium: {
+        minWidth: spacing.touchTarget,
+        minHeight: spacing.touchTarget,
+      },
+      root: {
+        '.MuiInputAdornment-root &::after': {
+          content: '""',
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          width: spacing.touchTarget,
+          height: spacing.touchTarget,
+          transform: 'translate(-50%, -50%)',
+        },
+      },
+    },
+  },
   MuiFab: {
     styleOverrides: {
       root: ({ theme }) => ({ textTransform: 'none', boxShadow: shadowsOf(theme).md }),
