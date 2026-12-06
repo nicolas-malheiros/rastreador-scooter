@@ -75,12 +75,20 @@ const DeviceCount = ({ count, limit }) => {
   );
 };
 
+// Ferramenta de trabalho: alvo menor que o do app do cliente, mas com pelo menos 36px.
+const ACTION_BUTTON_SX = { width: 36, height: 36 };
+
 const ClientActions = ({ client, onAction, t }) => {
   const suspended = client.disabled;
   return (
     <>
       <Tooltip title={t('subscriptionRenew')}>
-        <IconButton size="small" color="primary" onClick={() => onAction(ACTION_RENEW, client)}>
+        <IconButton
+          size="small"
+          color="primary"
+          onClick={() => onAction(ACTION_RENEW, client)}
+          sx={ACTION_BUTTON_SX}
+        >
           <AutorenewIcon fontSize="small" />
         </IconButton>
       </Tooltip>
@@ -88,6 +96,7 @@ const ClientActions = ({ client, onAction, t }) => {
         <IconButton
           size="small"
           color={suspended ? 'success' : 'default'}
+          sx={ACTION_BUTTON_SX}
           onClick={() => onAction(suspended ? ACTION_REACTIVATE : ACTION_SUSPEND, client)}
         >
           {suspended ? <PlayCircleOutlineIcon fontSize="small" /> : <BlockIcon fontSize="small" />}
@@ -107,7 +116,7 @@ const ClientActions = ({ client, onAction, t }) => {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            sx={{ color: WHATSAPP_GREEN }}
+            sx={{ ...ACTION_BUTTON_SX, color: WHATSAPP_GREEN }}
           >
             <WhatsAppIcon fontSize="small" />
           </IconButton>

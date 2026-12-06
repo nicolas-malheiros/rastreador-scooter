@@ -14,6 +14,7 @@ const StatusChip = ({ status, size = 'small', onClick, selected, label }) => {
       onClick={onClick}
       sx={{
         fontWeight: 700,
+        ...(onClick && { height: 36, px: 0.5 }),
         color: filled ? color : 'text.secondary',
         backgroundColor: filled ? alpha(color, 0.16) : 'transparent',
         border: `1px solid ${alpha(color, filled ? 0.5 : 0.25)}`,

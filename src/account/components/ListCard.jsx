@@ -63,6 +63,7 @@ export const ListRow = ({
   end,
   color,
   chevron = true,
+  labelRow = false,
   children,
 }) => {
   const { malveon } = useTheme();
@@ -107,7 +108,16 @@ export const ListRow = ({
     );
   }
   return (
-    <ListItem sx={{ minHeight: 64, px: 2, flexWrap: children ? 'wrap' : 'nowrap' }}>
+    // labelRow: a linha inteira é o <label> do controle (ex.: interruptor), alvo de toque de 64px
+    <ListItem
+      component={labelRow ? 'label' : 'li'}
+      sx={{
+        minHeight: 64,
+        px: 2,
+        flexWrap: children ? 'wrap' : 'nowrap',
+        ...(labelRow && { cursor: 'pointer' }),
+      }}
+    >
       {content}
       {children}
     </ListItem>

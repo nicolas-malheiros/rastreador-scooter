@@ -126,5 +126,6 @@
   "sharedGeofences": "Lugares",
   "subscriptionBannerExpiring": "Sua assinatura vence em {days} dias, em {date}.",
   "subscriptionDaysLeft": "Vence em {days} dias",
-  "subscriptionExpiredAgo": "Venceu há {days} dias"
+  "subscriptionExpiredAgo": "Venceu há {days} dias",
+  "subscriptionSuspendConfirm": "{name} perde o acesso ao app até a assinatura ser reativada. Continuar?"
 }

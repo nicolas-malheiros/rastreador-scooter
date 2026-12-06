@@ -36,9 +36,9 @@ const AlertsPage = () => {
           variant="fullWidth"
           slotProps={{ indicator: { sx: { display: 'none' } } }}
           sx={{
-            minHeight: 40,
+            minHeight: 44,
             '& .MuiTab-root': {
-              minHeight: 40,
+              minHeight: 44,
               borderRadius: `${malveon.radius.control}px`,
               fontWeight: malveon.typography.weight.semibold,
               color: 'text.secondary',
