@@ -16,6 +16,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import { map } from '../core/MapView';
 import usePersistedState from '../../common/util/usePersistedState';
 import { useTranslation } from '../../common/components/LocalizationProvider';
+import { useManager } from '../../common/util/permissions';
 
 const collectTitles = () => {
   const titles = [];
@@ -59,13 +60,14 @@ const MapSwitcher = ({
   onSelect,
   anchorEl: externalAnchorEl,
   onClose: externalOnClose,
-  showPreferences = true,
 }) => {
   const external = externalAnchorEl !== undefined;
   const theme = useTheme();
   const t = useTranslation();
   const navigate = useNavigate();
   const { classes } = useStyles();
+  // Preferências do servidor/usuário: só admin e manager (a rota redireciona o cliente).
+  const showPreferences = useManager();
   const [internalAnchorEl, setInternalAnchorEl] = useState(null);
   const anchorEl = external ? externalAnchorEl : internalAnchorEl;
   const closeMenu = external ? externalOnClose : () => setInternalAnchorEl(null);

@@ -18,7 +18,6 @@ const MapHomeControls = ({
   onLocate,
   locationError,
   onLocationErrorClose,
-  showPreferences,
 }) => {
   const theme = useTheme();
   const t = useTranslation();
@@ -90,7 +89,6 @@ const MapHomeControls = ({
         onSelect={setSelectedId}
         anchorEl={layersAnchorEl}
         onClose={() => setLayersAnchorEl(null)}
-        showPreferences={showPreferences}
       />
       <Snackbar
         open={locationError}

@@ -16,7 +16,6 @@ import MapHomeControls from '../map/control/MapHomeControls';
 import { fitPositions } from '../map/main/cameraUtil';
 import { mapIconKey } from '../map/core/preloadImages';
 import { getVehicleStatus } from '../common/util/vehicleStatus';
-import { useAdministrator } from '../common/util/permissions';
 import MapUserLocation from '../map/main/MapUserLocation';
 import useUserLocation from '../map/main/useUserLocation';
 import useNow from './home/useNow';
@@ -27,7 +26,6 @@ const NO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
 // `padding`: área coberta pelo sheet/painel/fileira. `hidden`: mantém só o fundo do tema.
 const MainMap = ({ positions, padding = NO_PADDING, hidden, hideControls }) => {
   const dispatch = useDispatch();
-  const admin = useAdministrator();
 
   const devices = useSelector((state) => state.devices.items);
   const selectedId = useSelector((state) => state.devices.selectedId);
@@ -108,7 +106,6 @@ const MainMap = ({ positions, padding = NO_PADDING, hidden, hideControls }) => {
           onLocate={locate}
           locationError={locationError}
           onLocationErrorClose={() => setLocationError(false)}
-          showPreferences={admin}
         />
       )}
     </Box>

@@ -1,37 +1,18 @@
 import { useEffect, useState } from 'react';
 
-// Altura de um elemento (ou do primeiro filho do elemento, com `firstChild`), atualizada por
-// ResizeObserver. Com `firstChild`, também acompanha o filho sendo montado e desmontado.
-const useElementHeight = (ref, { enabled = true, firstChild = false } = {}) => {
+// Altura de um elemento, atualizada por ResizeObserver (ex.: topo do celular, para o padding).
+const useElementHeight = (ref, { enabled = true } = {}) => {
   const [height, setHeight] = useState(0);
 
   useEffect(() => {
-    const container = ref.current;
-    if (!container || !enabled) return undefined;
-
-    let resizeObserver;
-    const observe = () => {
-      resizeObserver?.disconnect();
-      const target = firstChild ? container.firstElementChild : container;
-      if (!target) {
-        setHeight(0);
-        return;
-      }
-      resizeObserver = new ResizeObserver(() => {
-        setHeight(Math.round(target.getBoundingClientRect().height));
-      });
-      resizeObserver.observe(target);
-    };
-
-    const mutationObserver = firstChild ? new MutationObserver(observe) : null;
-    mutationObserver?.observe(container, { childList: true });
-    observe();
-
-    return () => {
-      mutationObserver?.disconnect();
-      resizeObserver?.disconnect();
-    };
-  }, [ref, enabled, firstChild]);
+    const element = ref.current;
+    if (!element || !enabled) return undefined;
+    const observer = new ResizeObserver(() => {
+      setHeight(Math.round(element.getBoundingClientRect().height));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, enabled]);
 
   return enabled ? height : 0;
 };
