@@ -17,20 +17,14 @@ import { alpha, useTheme } from '@mui/material/styles';
 import NotificationsIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import EmptyState from '../common/components/EmptyState';
 import { useTranslation } from '../common/components/LocalizationProvider';
-import { formatNotificationTitle } from '../common/util/formatter';
 import fetchOrThrow from '../common/util/fetchOrThrow';
 import { useRestriction } from '../common/util/permissions';
 import { eventsActions } from '../store';
 import { ALERTS_LAST_READ_KEY } from '../store/events';
 import { describeEvent, eventTime, toneColor } from './alertTypes';
+import useEventTitle from './useEventTitle';
 
 const HISTORY_DAYS = 7;
-
-const fill = (text, values) =>
-  Object.entries(values).reduce(
-    (result, [key, value]) => result.replaceAll(`{${key}}`, value),
-    text,
-  );
 
 const dayLabel = (time, t) => {
   const day = dayjs(time);
@@ -44,20 +38,11 @@ const EventRow = ({ event, unread }) => {
   const theme = useTheme();
   const { malveon } = theme;
   const navigate = useNavigate();
-  const devices = useSelector((state) => state.devices.items);
-  const geofences = useSelector((state) => state.geofences.items);
+  const eventTitle = useEventTitle();
 
-  const { icon, tone, phrase } = describeEvent(event);
+  const { icon, tone } = describeEvent(event);
   const color = toneColor(malveon, tone);
-  const device = devices[event.deviceId]?.name || t('alertsYourScooter');
-  const place = geofences[event.geofenceId]?.name || t('alertsAPlace');
-
-  const title = phrase
-    ? fill(t(phrase), { device, place })
-    : `${device} · ${formatNotificationTitle(t, {
-        type: event.type,
-        attributes: { alarms: event.attributes?.alarm },
-      })}`;
+  const title = eventTitle(event);
 
   const content = (
     <>
