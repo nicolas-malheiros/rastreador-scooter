@@ -93,6 +93,7 @@ const AlertSwitches = () => {
           return (
             <ListRow
               key={rule.key}
+              labelRow
               icon={rule.icon}
               title={t(rule.label)}
               description={managed ? t('alertsRuleManaged') : t(rule.description)}

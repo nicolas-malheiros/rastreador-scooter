@@ -41,8 +41,16 @@ const SharePage = () => {
       method: 'POST',
       body: new URLSearchParams(`${type}Id=${id}&expiration=${expirationTime}`),
     });
-    const token = await response.text();
-    setLink(`${window.location.origin}?token=${token}`);
+    // O Traccar novo devolve JSON { token, expiration }; versões antigas, o token em texto puro.
+    const body = await response.text();
+    let token = body.trim();
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed && typeof parsed === 'object' && parsed.token) token = parsed.token;
+    } catch {
+      // texto puro: já é o token
+    }
+    setLink(`${window.location.origin}?token=${encodeURIComponent(token)}`);
   }, [id, expiration, type, setLink]);
 
   return (
@@ -54,7 +62,7 @@ const SharePage = () => {
           </AccordionSummary>
           <AccordionDetails className={classes.details}>
             <TextField
-              value={item.name}
+              value={item?.name || ''}
               label={t(type === 'group' ? 'groupDialog' : 'sharedDevice')}
               disabled
             />

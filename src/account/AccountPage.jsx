@@ -110,7 +110,12 @@ const PushRow = () => {
       description={t(descriptions[status] || descriptions.default)}
       end={
         status === 'default' && (
-          <Button variant="contained" disableElevation size="small" onClick={enable}>
+          <Button
+            variant="contained"
+            disableElevation
+            onClick={enable}
+            sx={{ minHeight: 44, flexShrink: 0 }}
+          >
             {t('accountPushEnable')}
           </Button>
         )
@@ -182,7 +187,7 @@ const AccountPage = () => {
             value={themeValue(user.attributes?.darkMode)}
             onChange={(event, value) => value && handleTheme(value)}
             disabled={readonly}
-            sx={{ mt: 1, mb: 0.5, pl: 6 }}
+            sx={{ mt: 1, mb: 0.5, pl: 6, '& .MuiToggleButton-root': { minHeight: 44 } }}
             aria-label={t('accountAppearance')}
           >
             <ToggleButton value="system">{t('accountThemeSystem')}</ToggleButton>
