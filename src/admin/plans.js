@@ -18,3 +18,6 @@ export const EXPIRING_SOON_DAYS = 7;
 export const SUPPORT_WHATSAPP = '5547988956417';
 
 export const DEFAULT_DEVICE_CATEGORY = 'scooter';
+
+// Cor da marca do WhatsApp (botões de contato). Não é cor da Malveon, por isso fica aqui.
+export const WHATSAPP_GREEN = '#25D366';

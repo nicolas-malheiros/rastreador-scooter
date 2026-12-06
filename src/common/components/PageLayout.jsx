@@ -1,177 +1,181 @@
 import { useState } from 'react';
 import {
   AppBar,
-  Breadcrumbs,
+  Box,
   Divider,
   Drawer,
   IconButton,
+  List,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
   Toolbar,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { makeStyles } from 'tss-react/mui';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import MenuIcon from '@mui/icons-material/Menu';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import DashboardIcon from '@mui/icons-material/SpaceDashboardOutlined';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from './LocalizationProvider';
 import BackIcon from './BackIcon';
 
-const useStyles = makeStyles()((theme, { miniVariant }) => ({
-  root: {
-    height: '100%',
-    display: 'flex',
-    [theme.breakpoints.down('md')]: {
-      flexDirection: 'column',
-    },
-  },
-  desktopDrawer: {
-    width: miniVariant ? theme.spacing(7) : theme.dimensions.drawerWidthDesktop,
-    overflowX: 'hidden',
-    transition: theme.transitions.create('width', {
-      easing: theme.transitions.easing.sharp,
-      duration: theme.transitions.duration.enteringScreen,
-    }),
-    ...(miniVariant && {
-      '& .MuiListItemButton-root': {
-        minHeight: 48,
-      },
-      '& .MuiListItemText-root': {
-        display: 'none',
-      },
-    }),
-    '@media print': {
-      display: 'none',
-    },
-  },
-  mobileDrawer: {
-    width: theme.dimensions.drawerWidthTablet,
-    '@media print': {
-      display: 'none',
-    },
-  },
-  mobileToolbar: {
-    zIndex: 1,
-    '@media print': {
-      display: 'none',
-    },
-  },
-  content: {
-    flexGrow: 1,
-    alignItems: 'stretch',
-    display: 'flex',
-    flexDirection: 'column',
-    overflowY: 'auto',
-  },
-}));
+const DRAWER_WIDTH = 280;
 
+// Casca do Modo administrador: menu lateral (fixo no desktop, gaveta no celular), título de uma
+// linha e conteúdo que nunca rola a página na horizontal (tabelas rolam dentro do próprio bloco).
 const PageTitle = ({ breadcrumbs }) => {
-  const theme = useTheme();
   const t = useTranslation();
-
-  const desktop = useMediaQuery(theme.breakpoints.up('md'));
-
-  if (desktop) {
-    return (
-      <Typography variant="h6" noWrap>
-        {t(breadcrumbs[0])}
-      </Typography>
-    );
-  }
+  const title = t(breadcrumbs[breadcrumbs.length - 1]);
   return (
-    <Breadcrumbs>
-      {breadcrumbs.slice(0, -1).map((breadcrumb) => (
-        <Typography variant="h6" color="inherit" key={breadcrumb}>
-          {t(breadcrumb)}
+    <Typography component="h1" variant="h6" noWrap sx={{ fontWeight: 600, minWidth: 0 }}>
+      {title}
+    </Typography>
+  );
+};
+
+const DrawerHeader = ({ onNavigate }) => {
+  const t = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { malveon } = useTheme();
+
+  return (
+    <>
+      <Toolbar sx={{ px: 2 }} disableGutters>
+        <Typography noWrap sx={{ fontWeight: malveon.typography.weight.bold }}>
+          {t('admTitle')}
         </Typography>
-      ))}
-      <Typography variant="h6" color="textPrimary">
-        {t(breadcrumbs[breadcrumbs.length - 1])}
-      </Typography>
-    </Breadcrumbs>
+      </Toolbar>
+      <Divider />
+      <List disablePadding sx={{ py: 1 }}>
+        <ListItemButton
+          onClick={() => {
+            onNavigate?.();
+            navigate('/');
+          }}
+        >
+          <ListItemIcon>
+            <BackIcon />
+          </ListItemIcon>
+          <ListItemText primary={t('admBackToApp')} />
+        </ListItemButton>
+        <ListItemButton
+          component={Link}
+          to="/admin"
+          selected={location.pathname === '/admin'}
+          onClick={onNavigate}
+        >
+          <ListItemIcon>
+            <DashboardIcon />
+          </ListItemIcon>
+          <ListItemText primary={t('admHome')} />
+        </ListItemButton>
+      </List>
+      <Divider />
+    </>
   );
 };
 
 const PageLayout = ({ menu, breadcrumbs, children }) => {
-  const [miniVariant, setMiniVariant] = useState(false);
-  const { classes } = useStyles({ miniVariant });
   const theme = useTheme();
-  const navigate = useNavigate();
-
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
+  const t = useTranslation();
 
   const [searchParams] = useSearchParams();
-
   const [openDrawer, setOpenDrawer] = useState(!desktop && searchParams.has('menu'));
 
-  const toggleDrawer = () => setMiniVariant(!miniVariant);
+  const drawerContent = (
+    <Box
+      sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}
+      onClick={(event) => {
+        // fecha a gaveta do celular ao escolher um item do menu
+        if (!desktop && event.target.closest('a')) setOpenDrawer(false);
+      }}
+    >
+      <DrawerHeader onNavigate={() => setOpenDrawer(false)} />
+      <Box sx={{ '& .MuiListItemText-primary': { whiteSpace: 'normal' } }}>{menu}</Box>
+    </Box>
+  );
 
   return (
-    <div className={classes.root}>
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: desktop ? 'row' : 'column',
+        minWidth: 0,
+      }}
+    >
       {desktop ? (
         <Drawer
           variant="permanent"
-          className={classes.desktopDrawer}
-          slotProps={{ paper: { className: classes.desktopDrawer } }}
+          sx={{ width: DRAWER_WIDTH, flexShrink: 0, '@media print': { display: 'none' } }}
+          slotProps={{
+            paper: { sx: { width: DRAWER_WIDTH, position: 'relative', overflowX: 'hidden' } },
+          }}
         >
-          <Toolbar>
-            {!miniVariant && (
-              <>
-                <IconButton
-                  color="inherit"
-                  edge="start"
-                  sx={{ mr: 2 }}
-                  onClick={() => navigate('/')}
-                >
-                  <BackIcon />
-                </IconButton>
-                <PageTitle breadcrumbs={breadcrumbs} />
-              </>
-            )}
-            <IconButton
-              color="inherit"
-              edge="start"
-              sx={{ ml: miniVariant ? -2 : 'auto' }}
-              onClick={toggleDrawer}
-            >
-              {miniVariant !== (theme.direction === 'rtl') ? (
-                <ChevronRightIcon />
-              ) : (
-                <ChevronLeftIcon />
-              )}
-            </IconButton>
-          </Toolbar>
-          <Divider />
-          {menu}
+          {drawerContent}
         </Drawer>
       ) : (
         <Drawer
           variant="temporary"
+          anchor={theme.direction === 'rtl' ? 'right' : 'left'}
           open={openDrawer}
           onClose={() => setOpenDrawer(false)}
-          slotProps={{ paper: { className: classes.mobileDrawer } }}
+          slotProps={{
+            paper: { sx: { width: `min(${DRAWER_WIDTH + 40}px, 86vw)`, overflowX: 'hidden' } },
+          }}
         >
-          {menu}
+          {drawerContent}
         </Drawer>
       )}
-      {!desktop && (
-        <AppBar className={classes.mobileToolbar} position="static" color="inherit">
-          <Toolbar>
-            <IconButton
-              color="inherit"
-              edge="start"
-              sx={{ mr: 2 }}
-              onClick={() => setOpenDrawer(true)}
-            >
-              <MenuIcon />
-            </IconButton>
+      <Box
+        sx={{
+          flexGrow: 1,
+          minWidth: 0,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        <AppBar
+          position="static"
+          color="inherit"
+          elevation={0}
+          sx={{
+            borderBottom: `1px solid ${theme.malveon.surface.border}`,
+            '@media print': { display: 'none' },
+          }}
+        >
+          <Toolbar sx={{ gap: 1, minWidth: 0 }}>
+            {!desktop && (
+              <IconButton
+                edge="start"
+                aria-label={t('admOpenMenu')}
+                onClick={() => setOpenDrawer(true)}
+              >
+                <MenuIcon />
+              </IconButton>
+            )}
             <PageTitle breadcrumbs={breadcrumbs} />
           </Toolbar>
         </AppBar>
-      )}
-      <div className={classes.content}>{children}</div>
-    </div>
+        <Box
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'stretch',
+            overflow: 'auto',
+          }}
+        >
+          {children}
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

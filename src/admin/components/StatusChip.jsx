@@ -5,7 +5,7 @@ import useAdminTranslation from './useAdminTranslation';
 
 const StatusChip = ({ status, size = 'small', onClick, selected, label }) => {
   const t = useAdminTranslation();
-  const color = STATUS_COLORS[status] || '#9ca3af';
+  const color = STATUS_COLORS[status] || STATUS_COLORS.suspended;
   const filled = selected === undefined || selected;
   return (
     <Chip

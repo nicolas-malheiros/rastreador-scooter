@@ -26,6 +26,8 @@ import AutorenewIcon from '@mui/icons-material/Autorenew';
 import BlockIcon from '@mui/icons-material/Block';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import CardMembershipIcon from '@mui/icons-material/CardMembershipOutlined';
+import EmptyState from '../common/components/EmptyState';
 import PageLayout from '../common/components/PageLayout';
 import SettingsMenu from '../settings/components/SettingsMenu';
 import CollectionFab from '../settings/components/CollectionFab';
@@ -41,6 +43,7 @@ import {
   getAttributes,
   getPlanPrice,
   getStatus,
+  planLabel,
   matchesKeyword,
   STATUS_EXPIRED,
   STATUS_EXPIRING,
@@ -49,6 +52,7 @@ import {
   STATUSES,
   whatsappLink,
 } from './subscription';
+import { WHATSAPP_GREEN } from './plans';
 import useAdminTranslation from './components/useAdminTranslation';
 import StatusChip from './components/StatusChip';
 import SummaryCards from './components/SummaryCards';
@@ -103,7 +107,7 @@ const ClientActions = ({ client, onAction, t }) => {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            sx={{ color: '#25D366' }}
+            sx={{ color: WHATSAPP_GREEN }}
           >
             <WhatsAppIcon fontSize="small" />
           </IconButton>
@@ -223,7 +227,7 @@ const ClientsPage = () => {
               </TableCell>
               <TableCell>{client.phone}</TableCell>
               <TableCell>
-                <Typography variant="body2">{attributes.plan || '—'}</Typography>
+                <Typography variant="body2">{planLabel(client) || '—'}</Typography>
                 {attributes.plan && (
                   <Typography variant="caption" color="textSecondary">
                     {formatBRL(getPlanPrice(client))}
@@ -260,13 +264,12 @@ const ClientsPage = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, px: 2, pb: 12 }}>
       {visible.map((client) => {
         const status = getStatus(client);
-        const attributes = getAttributes(client);
         return (
           <Card
             key={client.id}
             elevation={0}
             sx={{
-              borderRadius: 2,
+              borderRadius: `${theme.malveon.radius.card}px`,
               border: `1px solid ${theme.palette.divider}`,
               opacity: status === STATUS_SUSPENDED ? 0.7 : 1,
             }}
@@ -296,7 +299,7 @@ const ClientsPage = () => {
                     {t('subscriptionPlan')}
                   </Typography>
                   <Typography variant="body2" noWrap>
-                    {attributes.plan || '—'}
+                    {planLabel(client) || '—'}
                   </Typography>
                 </Box>
                 <Box>
@@ -330,8 +333,8 @@ const ClientsPage = () => {
   );
 
   return (
-    <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'adminClients']}>
-      <SummaryCards summary={summary} />
+    <PageLayout menu={<SettingsMenu />} breadcrumbs={['admTitle', 'adminClients']}>
+      <SummaryCards summary={summary} sx={{ px: 2, pt: 2 }} />
       <Box
         sx={{
           px: 2,
@@ -361,7 +364,7 @@ const ClientsPage = () => {
             },
           }}
         />
-        <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <StatusChip
             status="all"
             label={`${t('subscriptionAll')} (${users ? users.length : 0})`}
@@ -385,9 +388,14 @@ const ClientsPage = () => {
         </Box>
       )}
       {users !== null && visible.length === 0 && (
-        <Typography color="textSecondary" align="center" sx={{ p: 4 }}>
-          {t('subscriptionEmpty')}
-        </Typography>
+        <EmptyState
+          icon={<CardMembershipIcon />}
+          title={t('subscriptionEmpty')}
+          description={
+            keyword || statusFilter ? t('admClientsEmptyFilter') : t('admClientsEmptyText')
+          }
+          sx={{ minHeight: 'auto' }}
+        />
       )}
       {users !== null && visible.length > 0 && (desktop ? renderTable() : renderCards())}
       <CollectionFab editPath="/admin/clients/new" disabled={!manager} />
