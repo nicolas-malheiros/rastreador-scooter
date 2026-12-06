@@ -187,7 +187,7 @@ const EditAttributesAccordion = ({
         {convertToList(attributes).map(({ key, value, type, dataType }) => {
           if (type === 'boolean') {
             return (
-              <Grid container direction="row" justifyContent="space-between" key={key}>
+              <Grid container direction="row" sx={{ justifyContent: 'space-between' }} key={key}>
                 <FormControlLabel
                   control={
                     <Checkbox

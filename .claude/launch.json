@@ -6,6 +6,36 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "dev-ux",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3001", "--strictPort"],
+      "port": 3001
+    },
+    {
+      "name": "dev-front",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3002", "--strictPort"],
+      "port": 3002
+    },
+    {
+      "name": "dev-mobile",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3003", "--strictPort"],
+      "port": 3003
+    },
+    {
+      "name": "dev-front-2",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3004", "--strictPort"],
+      "port": 3004
+    },
+    {
+      "name": "testador",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3005", "--strictPort"],
+      "port": 3005
     }
   ]
 }

@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import { PLANS, EXPIRING_SOON_DAYS, SUPPORT_WHATSAPP } from './plans';
+import tokens from '../common/theme/tokens';
 
 export const STATUS_ACTIVE = 'active';
 export const STATUS_EXPIRING = 'expiring';
@@ -9,10 +10,10 @@ export const STATUS_SUSPENDED = 'suspended';
 export const STATUSES = [STATUS_ACTIVE, STATUS_EXPIRING, STATUS_EXPIRED, STATUS_SUSPENDED];
 
 export const STATUS_COLORS = {
-  [STATUS_ACTIVE]: '#10b981',
-  [STATUS_EXPIRING]: '#f59e0b',
-  [STATUS_EXPIRED]: '#ef4444',
-  [STATUS_SUSPENDED]: '#9ca3af',
+  [STATUS_ACTIVE]: tokens.brand.main,
+  [STATUS_EXPIRING]: tokens.warning,
+  [STATUS_EXPIRED]: tokens.danger,
+  [STATUS_SUSPENDED]: tokens.status.offline,
 };
 
 export const STATUS_LABEL_KEYS = {
@@ -30,7 +31,22 @@ const STATUS_PRIORITY = {
   [STATUS_SUSPENDED]: 3,
 };
 
-export const getPlan = (name) => PLANS.find((plan) => plan.name === name);
+const normalizePlanName = (name) =>
+  (name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+
+// Aceita o nome com ou sem acento ("Basico" gravado por scripts antigos = "Básico").
+export const getPlan = (name) =>
+  PLANS.find((plan) => normalizePlanName(plan.name) === normalizePlanName(name));
+
+// Nome do plano para exibir: o nome oficial de plans.js, ou o texto gravado se for um plano avulso.
+export const planLabel = (user) => {
+  const name = getAttributes(user).plan;
+  return getPlan(name)?.name || name || '';
+};
 
 export const getAttributes = (user) => user?.attributes || {};
 
@@ -88,7 +104,7 @@ export const compareClients = (a, b) => {
   return (a.name || '').localeCompare(b.name || '');
 };
 
-// Texto curto do vencimento ("Vence em 3 dia(s)", "Venceu há 2 dia(s)"...).
+// Texto curto do vencimento ("Vence em 3 dias", "Vence amanhã", "Venceu há 2 dias"...).
 export const describeExpiration = (user, t, now = dayjs()) => {
   const days = getDaysLeft(user, now);
   if (days === null) {
@@ -99,12 +115,13 @@ export const describeExpiration = (user, t, now = dayjs()) => {
       0,
       now.startOf('day').diff(dayjs(user.expirationTime).startOf('day'), 'day'),
     );
-    return ago === 0 ? t('subscriptionExpiredToday') : t('subscriptionExpiredAgo', { days: ago });
+    if (ago === 0) return t('subscriptionExpiredToday');
+    return ago === 1 ? t('admExpiredOneDayAgo') : t('subscriptionExpiredAgo', { days: ago });
   }
   if (dayjs(user.expirationTime).isSame(now, 'day')) {
     return t('subscriptionExpiresToday');
   }
-  return t('subscriptionDaysLeft', { days });
+  return days === 1 ? t('admExpiresInOneDay') : t('subscriptionDaysLeft', { days });
 };
 
 export const addCycle = (date, billingCycle) =>

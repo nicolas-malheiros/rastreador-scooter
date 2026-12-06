@@ -1,201 +1,227 @@
-import { lazy, Suspense, useState, useCallback, useEffect } from 'react';
-import { Paper } from '@mui/material';
-import { makeStyles } from 'tss-react/mui';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Paper, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useDispatch, useSelector } from 'react-redux';
 import DeviceList from './DeviceList';
-import BottomMenu from '../common/components/BottomMenu';
 import VehicleSheet from './VehicleSheet';
 import { devicesActions } from '../store';
-import usePersistedState from '../common/util/usePersistedState';
-import EventsDrawer from './EventsDrawer';
 import useFilter from './useFilter';
 import MainToolbar from './MainToolbar';
-import { useAttributePreference } from '../common/util/preferences';
-import DashboardKpi from './DashboardKpi';
 import SubscriptionBanner from '../admin/SubscriptionBanner';
+import { useTranslation } from '../common/components/LocalizationProvider';
+import AvatarRow from './home/AvatarRow';
+import HomeEmptyState from './home/HomeEmptyState';
+import useElementHeight from './home/useElementHeight';
+import useNow from './home/useNow';
 
 const MainMap = lazy(() => import('./MainMap'));
 
-const useStyles = makeStyles()((theme) => ({
-  root: {
-    height: '100%',
-  },
-  sidebar: {
-    pointerEvents: 'none',
-    display: 'flex',
-    flexDirection: 'column',
-    [theme.breakpoints.up('md')]: {
-      position: 'fixed',
-      left: 0,
-      top: 0,
-      height: `calc(100% - ${theme.spacing(3)})`,
-      width: theme.dimensions.drawerWidthDesktop,
-      margin: theme.spacing(1.5),
-      zIndex: 3,
-    },
-    [theme.breakpoints.down('md')]: {
-      height: '100%',
-      width: '100%',
-    },
-  },
-  header: {
-    pointerEvents: 'auto',
-    zIndex: 6,
-    [theme.breakpoints.up('md')]: {
-      borderRadius: 24,
-      boxShadow: '0px 4px 20px rgba(0,0,0,0.2)',
-    },
-  },
-  footer: {
-    pointerEvents: 'auto',
-    zIndex: 5,
-  },
-  middle: {
-    flex: 1,
-    display: 'grid',
-    minHeight: 0,
-  },
-  contentMap: {
-    pointerEvents: 'auto',
-    gridArea: '1 / 1',
-  },
-  contentList: {
-    pointerEvents: 'auto',
-    zIndex: 4,
-    display: 'flex',
-    flexDirection: 'column',
-    [theme.breakpoints.down('md')]: {
-      position: 'absolute',
-      bottom: 56, // Height of BottomMenu
-      left: 0,
-      width: '100%',
-      height: '40%', // Takes 40% of screen height
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
-      boxShadow: '0px -4px 20px rgba(0,0,0,0.2)',
-      overflow: 'hidden',
-      backgroundColor: theme.palette.background.paper,
-    },
-    [theme.breakpoints.up('md')]: {
-      gridArea: '1 / 1',
-      minHeight: 0,
-      borderRadius: 24,
-      margin: theme.spacing(1.5),
-      boxShadow: '0px 4px 20px rgba(0,0,0,0.2)',
-    },
-  },
-}));
+// Coluna esquerda do desktop (painel da scooter ou lista).
+const PANEL_WIDTH = 380;
+const PANEL_MARGIN = 12;
+// No desktop o MainPage já começa à direita do NavRail (a página do App é o containing block),
+// então o recuo do mapa é só a coluna: o trilho não cobre o mapa.
+const DESKTOP_PADDING_LEFT = PANEL_WIDTH + PANEL_MARGIN * 2;
+// Busca só aparece a partir de tantas scooters.
+const SEARCH_MIN_DEVICES = 4;
+// Sheet acima desta fração da tela: os botões do mapa somem (ficariam no meio do conteúdo).
+const CONTROLS_MAX_SHEET_RATIO = 0.55;
+
+// O aviso de assinatura não ocupa espaço quando não há nada a avisar.
+const bannerSlotSx = { pointerEvents: 'auto', '&:empty': { display: 'none' } };
 
 const MainPage = () => {
-  const { classes } = useStyles();
   const dispatch = useDispatch();
   const theme = useTheme();
+  const t = useTranslation();
+  const { malveon } = theme;
 
   const desktop = useMediaQuery(theme.breakpoints.up('md'));
 
-  const mapOnSelect = useAttributePreference('mapOnSelect', true);
-
-  const selectedDeviceId = useSelector((state) => state.devices.selectedId);
+  const devices = useSelector((state) => state.devices.items);
+  const devicesLoaded = useSelector((state) => state.devices.loaded);
+  const selectedId = useSelector((state) => state.devices.selectedId);
   const positions = useSelector((state) => state.session.positions);
-  const [filteredPositions, setFilteredPositions] = useState([]);
-  const selectedPosition = filteredPositions.find(
-    (position) => selectedDeviceId && position.deviceId === selectedDeviceId,
-  );
-
-  const [filteredDevices, setFilteredDevices] = useState([]);
+  const now = useNow();
 
   const [keyword, setKeyword] = useState('');
-  const [filter, setFilter] = usePersistedState('deviceFilter', {
-    statuses: [],
-    groups: [],
-    geofences: [],
-  });
-  const [filterSort, setFilterSort] = usePersistedState('filterSort', '');
-  const [filterMap, setFilterMap] = usePersistedState('filterMap', false);
+  const { filteredDevices, filteredPositions } = useFilter(keyword, positions);
 
-  const [devicesOpen, setDevicesOpen] = useState(desktop);
-  const [eventsOpen, setEventsOpen] = useState(false);
+  const deviceList = Object.values(devices);
+  const deviceCount = deviceList.length;
+  const empty = devicesLoaded && deviceCount === 0;
+  const showSearch = deviceCount >= SEARCH_MIN_DEVICES;
 
-  const onEventsClick = useCallback(() => setEventsOpen(true), [setEventsOpen]);
-
+  // Uma scooter só: já vem selecionada (uma vez; se o usuário fechar, não reabre sozinho).
+  const autoSelectedRef = useRef(false);
+  const singleDeviceId = deviceCount === 1 ? deviceList[0].id : null;
   useEffect(() => {
-    if (!desktop && mapOnSelect && selectedDeviceId) {
-      setDevicesOpen(false);
+    if (devicesLoaded && singleDeviceId && !selectedId && !autoSelectedRef.current) {
+      autoSelectedRef.current = true;
+      dispatch(devicesActions.selectId(singleDeviceId));
     }
-  }, [desktop, mapOnSelect, selectedDeviceId]);
+  }, [devicesLoaded, singleDeviceId, selectedId, dispatch]);
 
-  useFilter(
-    keyword,
-    filter,
-    filterSort,
-    filterMap,
-    positions,
-    setFilteredDevices,
-    setFilteredPositions,
+  const onSelect = useCallback((id) => dispatch(devicesActions.selectId(id)), [dispatch]);
+  const onClose = useCallback(() => dispatch(devicesActions.selectId(null)), [dispatch]);
+
+  // Altura visível do sheet (contrato 3.8), acima da barra de abas: vira o padding do mapa.
+  const [sheetReportedHeight, setSheetReportedHeight] = useState(0);
+  const sheetHeight = desktop || !selectedId ? 0 : sheetReportedHeight;
+
+  // Topo do celular: busca, fileira de avatares e aviso de assinatura (medido para o padding).
+  const topBarRef = useRef(null);
+  const topBarHeight = useElementHeight(topBarRef, { enabled: !desktop });
+
+  const padding = useMemo(
+    () =>
+      desktop
+        ? { top: 0, right: 0, bottom: 0, left: DESKTOP_PADDING_LEFT }
+        : { top: topBarHeight, right: 0, bottom: sheetHeight, left: 0 },
+    [desktop, topBarHeight, sheetHeight],
   );
 
+  const hideControls = !desktop && sheetHeight > window.innerHeight * CONTROLS_MAX_SHEET_RATIO;
+
+  const search = showSearch && <MainToolbar keyword={keyword} setKeyword={setKeyword} />;
+
   return (
-    <div className={classes.root}>
-      {desktop && (
+    <Box sx={{ position: 'relative', height: '100%', overflow: 'hidden' }}>
+      <Box sx={{ position: 'absolute', inset: 0 }}>
         <Suspense fallback={null}>
           <MainMap
-            filteredPositions={filteredPositions}
-            selectedPosition={selectedPosition}
-            onEventsClick={onEventsClick}
+            positions={filteredPositions}
+            padding={padding}
+            hidden={empty}
+            hideControls={hideControls}
           />
         </Suspense>
-      )}
-      <DashboardKpi />
-      <SubscriptionBanner />
-      <div className={classes.sidebar}>
-        <Paper elevation={3} className={classes.header}>
-          <MainToolbar
-            filteredDevices={filteredDevices}
-            devicesOpen={devicesOpen}
-            setDevicesOpen={setDevicesOpen}
-            keyword={keyword}
-            setKeyword={setKeyword}
-            filter={filter}
-            setFilter={setFilter}
-            filterSort={filterSort}
-            setFilterSort={setFilterSort}
-            filterMap={filterMap}
-            setFilterMap={setFilterMap}
-          />
-        </Paper>
-        <div className={classes.middle}>
-          {!desktop && (
-            <div className={classes.contentMap}>
-              <Suspense fallback={null}>
-                <MainMap
-                  filteredPositions={filteredPositions}
-                  selectedPosition={selectedPosition}
-                  onEventsClick={onEventsClick}
-                />
-              </Suspense>
-            </div>
+      </Box>
+
+      {!desktop && (
+        <Box
+          ref={topBarRef}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            zIndex: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1,
+            px: 1.5,
+            pt: 'calc(env(safe-area-inset-top, 0px) + 8px)',
+            pb: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          {search}
+          {deviceCount >= 2 && (
+            <AvatarRow
+              devices={filteredDevices}
+              selectedId={selectedId}
+              now={now}
+              onSelect={onSelect}
+            />
           )}
-          <Paper
-            className={classes.contentList}
-            style={devicesOpen ? {} : { visibility: 'hidden' }}
-          >
-            <DeviceList devices={filteredDevices} />
-          </Paper>
-        </div>
-        {desktop && (
-          <div className={classes.footer}>
-            <BottomMenu />
-          </div>
-        )}
-      </div>
-      <EventsDrawer open={eventsOpen} onClose={() => setEventsOpen(false)} />
-      <VehicleSheet
-        deviceId={selectedDeviceId}
-        onClose={() => dispatch(devicesActions.selectId(null))}
-      />
-    </div>
+          <Box sx={bannerSlotSx}>
+            <SubscriptionBanner />
+          </Box>
+        </Box>
+      )}
+
+      {desktop && (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: PANEL_MARGIN,
+            left: PANEL_MARGIN,
+            bottom: PANEL_MARGIN,
+            width: PANEL_WIDTH,
+            zIndex: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1.5,
+          }}
+        >
+          <Box sx={bannerSlotSx}>
+            <SubscriptionBanner />
+          </Box>
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            {selectedId ? (
+              <VehicleSheet deviceId={selectedId} variant="panel" onClose={onClose} />
+            ) : (
+              <Paper
+                elevation={0}
+                sx={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                  borderRadius: `${malveon.radius.card}px`,
+                  boxShadow: malveon.shadow.lg,
+                  backgroundImage: 'none',
+                }}
+              >
+                <Box
+                  sx={{
+                    px: 2.5,
+                    pt: 2.5,
+                    pb: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.5,
+                  }}
+                >
+                  <Typography
+                    component="h1"
+                    sx={{
+                      fontSize: malveon.typography.size.lg,
+                      fontWeight: malveon.typography.weight.bold,
+                    }}
+                  >
+                    {t('homeMyScooters')}
+                  </Typography>
+                  {search}
+                </Box>
+                <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                  <DeviceList devices={filteredDevices} />
+                </Box>
+              </Paper>
+            )}
+          </Box>
+        </Box>
+      )}
+
+      {!desktop && (
+        <VehicleSheet
+          deviceId={selectedId}
+          variant="sheet"
+          onClose={onClose}
+          onHeightChange={setSheetReportedHeight}
+        />
+      )}
+
+      {empty && (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            right: 0,
+            left: desktop ? DESKTOP_PADDING_LEFT : 0,
+            zIndex: 5,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <HomeEmptyState />
+        </Box>
+      )}
+    </Box>
   );
 };
 

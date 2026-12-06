@@ -4,13 +4,12 @@ import { Typography, AppBar, Toolbar, IconButton } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAsyncTask } from '../reactHelper';
-import { useTranslation } from '../common/components/LocalizationProvider';
 import MapView from '../map/core/MapView';
 import MapCamera from '../map/MapCamera';
 import MapPositionMarkers from '../map/MapPositionMarkers';
 import MapGeofence from '../map/MapGeofence';
 import StatusCard from '../common/components/StatusCard';
-import { formatNotificationTitle } from '../common/util/formatter';
+import useEventTitle from '../alerts/useEventTitle';
 import MapScale from '../map/MapScale';
 import BackIcon from '../common/components/BackIcon';
 import fetchOrThrow from '../common/util/fetchOrThrow';
@@ -32,7 +31,6 @@ const useStyles = makeStyles()(() => ({
 const EventPage = () => {
   const { classes } = useStyles();
   const navigate = useNavigate();
-  const t = useTranslation();
 
   const { id } = useParams();
 
@@ -40,13 +38,7 @@ const EventPage = () => {
   const [position, setPosition] = useState();
   const [showCard, setShowCard] = useState(false);
 
-  const formatType = (event) =>
-    formatNotificationTitle(t, {
-      type: event.type,
-      attributes: {
-        alarms: event.attributes.alarm,
-      },
-    });
+  const eventTitle = useEventTitle();
 
   const onMarkerClick = useCallback(
     (positionId) => {
@@ -85,7 +77,9 @@ const EventPage = () => {
           <IconButton color="inherit" edge="start" sx={{ mr: 2 }} onClick={() => navigate('/')}>
             <BackIcon />
           </IconButton>
-          <Typography variant="h6">{event && formatType(event)}</Typography>
+          <Typography variant="h6" noWrap>
+            {event && eventTitle(event)}
+          </Typography>
         </Toolbar>
       </AppBar>
       <div className={classes.mapContainer}>

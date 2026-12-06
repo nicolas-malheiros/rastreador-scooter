@@ -237,7 +237,7 @@ const NewClientWizard = () => {
   };
 
   return (
-    <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'adminNewClient']}>
+    <PageLayout menu={<SettingsMenu />} breadcrumbs={['admTitle', 'adminNewClient']}>
       <Container maxWidth="sm" sx={{ py: 2 }}>
         <Stepper activeStep={step} alternativeLabel sx={{ mb: 2 }}>
           {steps.map((label) => (
@@ -246,7 +246,14 @@ const NewClientWizard = () => {
             </Step>
           ))}
         </Stepper>
-        <Card elevation={0} sx={{ borderRadius: 2, border: 1, borderColor: 'divider' }}>
+        <Card
+          elevation={0}
+          sx={{
+            borderRadius: (theme) => `${theme.malveon.radius.card}px`,
+            border: 1,
+            borderColor: 'divider',
+          }}
+        >
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {renderStep()}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, pt: 1 }}>

@@ -3,19 +3,13 @@ import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { googleProtocol } from 'maplibre-google-maps';
 import { Protocol } from 'pmtiles';
-import { useRef, useLayoutEffect, useEffect, useState, useMemo } from 'react';
+import { useRef, useLayoutEffect, useEffect, useState } from 'react';
 import { useTheme } from '@mui/material';
 import MapSwitcher from '../control/MapSwitcher';
-import { useAttributePreference, usePreference } from '../../common/util/preferences';
-import usePersistedState from '../../common/util/usePersistedState';
-import { useTranslation } from '../../common/components/LocalizationProvider';
+import { useAttributePreference } from '../../common/util/preferences';
 import { mapImages } from './preloadImages';
-import useMapStyles, {
-  AUTO_MAP_STYLE,
-  DARK_MAP_STYLE,
-  DEFAULT_ACTIVE_MAP_STYLES,
-  LIGHT_MAP_STYLE,
-} from './useMapStyles';
+import { AUTO_MAP_STYLE } from './useMapStyles';
+import useMapStyleSelection from './useMapStyleSelection';
 import { useAsyncTask } from '../../reactHelper';
 
 const element = document.createElement('div');
@@ -30,6 +24,25 @@ maplibregl.addProtocol('pmtiles', new Protocol().tile);
 export const map = new maplibregl.Map({
   container: element,
   attributionControl: false,
+});
+
+// Imagens geradas sob demanda (ex.: marcadores avatar). Cada resolvedor devolve true se tratou o
+// id. O que ninguém trata e não é uma imagem nossa (ícone que falta no sprite do estilo, como
+// "gate" no OpenFreeMap) vira uma imagem vazia, sem aviso no console.
+const imageResolvers = new Set();
+
+export const addImageResolver = (resolver) => {
+  imageResolvers.add(resolver);
+  return () => imageResolvers.delete(resolver);
+};
+
+const EMPTY_IMAGE = { width: 1, height: 1, data: new Uint8Array(4) };
+
+map.setMissingStyleImageResolver((id) => {
+  if ([...imageResolvers].some((resolver) => resolver(id))) return;
+  if (!mapImages[id] && !map.hasImage(id)) {
+    map.addImage(id, EMPTY_IMAGE);
+  }
 });
 
 let ready = false;
@@ -74,46 +87,43 @@ const initMap = async () => {
   }
 };
 
-const MapView = ({ children }) => {
+// Rótulos em português nos estilos OpenFreeMap (nome pt, depois latino, depois o local) e sem os
+// escudos de rodovia, que poluem o mapa do cliente e geram avisos de expressão no console.
+const LOCALIZED_NAME = ['coalesce', ['get', 'name:pt'], ['get', 'name:latin'], ['get', 'name']];
+
+const localizeStyle = (_, next) => ({
+  ...next,
+  layers: next.layers
+    .filter((layer) => !layer.id.includes('shield'))
+    .map((layer) => {
+      const field = layer.layout?.['text-field'];
+      if (!field) return layer;
+      const json = JSON.stringify(field);
+      if (!json.includes('name') || /ref|housenumber/.test(json)) return layer;
+      return { ...layer, layout: { ...layer.layout, 'text-field': LOCALIZED_NAME } };
+    }),
+});
+
+const isOpenFreeMap = (style) =>
+  typeof style.style === 'string' && style.style.startsWith('https://tiles.openfreemap.org');
+
+// `minimal`: sem zoom/bússola nem seletor de camadas nativos (a home desenha os próprios botões).
+// `hidden`: mantém o mapa invisível sobre o fundo do tema (ex.: antes da câmera inicial).
+const MapView = ({ children, minimal, hidden }) => {
   const theme = useTheme();
-  const t = useTranslation();
 
   const containerRef = useRef(null);
 
   const mapReady = useMapReady();
 
-  const mapStyles = useMapStyles();
-  const activeMapStyles = useAttributePreference('activeMapStyles', DEFAULT_ACTIVE_MAP_STYLES);
-  const [selectedStyleId, setSelectedStyleId] = usePersistedState(
-    'selectedMapStyle',
-    usePreference('map', AUTO_MAP_STYLE),
-  );
+  const { styles, selectedId, resolvedStyle, setSelectedId } = useMapStyleSelection();
   const maxZoom = useAttributePreference('web.maxZoom');
-
-  const styles = useMemo(() => {
-    const activeIds = activeMapStyles.split(',');
-    const filtered = mapStyles.filter((s) => s.available && activeIds.includes(s.id));
-    return filtered.length
-      ? filtered
-      : mapStyles.filter((s) => s.id === LIGHT_MAP_STYLE || s.id === DARK_MAP_STYLE);
-  }, [mapStyles, activeMapStyles]);
-
-  const switcherStyles = useMemo(
-    () => [{ id: AUTO_MAP_STYLE, title: t('mapStyleAutomatic') }, ...styles],
-    [styles, t],
-  );
-
-  const themeStyleId = theme.palette.mode === 'dark' ? DARK_MAP_STYLE : LIGHT_MAP_STYLE;
-  const resolvedStyle =
-    selectedStyleId === AUTO_MAP_STYLE
-      ? styles.find((s) => s.id === themeStyleId) || styles[0]
-      : styles.find((s) => s.id === selectedStyleId);
 
   useEffect(() => {
     if (!resolvedStyle) {
-      setSelectedStyleId(AUTO_MAP_STYLE);
+      setSelectedId(AUTO_MAP_STYLE);
     }
-  }, [resolvedStyle, setSelectedStyleId]);
+  }, [resolvedStyle, setSelectedId]);
 
   useAsyncTask(async () => {
     if (theme.direction === 'rtl') {
@@ -123,14 +133,17 @@ const MapView = ({ children }) => {
 
   useEffect(() => {
     const attribution = new maplibregl.AttributionControl({ compact: true });
-    const navigation = new maplibregl.NavigationControl();
     map.addControl(attribution, theme.direction === 'rtl' ? 'bottom-left' : 'bottom-right');
+    if (minimal) {
+      return () => map.removeControl(attribution);
+    }
+    const navigation = new maplibregl.NavigationControl();
     map.addControl(navigation, theme.direction === 'rtl' ? 'top-left' : 'top-right');
     return () => {
       map.removeControl(navigation);
       map.removeControl(attribution);
     };
-  }, [theme.direction]);
+  }, [theme.direction, minimal]);
 
   useEffect(() => {
     if (maxZoom) {
@@ -145,7 +158,10 @@ const MapView = ({ children }) => {
     }
     updateReadyValue(false);
     map.coordinateSystem = style.coordinateSystem;
-    map.setStyle(style.style, { diff: false });
+    map.setStyle(style.style, {
+      diff: false,
+      ...(isOpenFreeMap(style) ? { transformStyle: localizeStyle } : {}),
+    });
     map.setTransformRequest(style.transformRequest);
     let timeoutId;
     const waiting = () => {
@@ -170,13 +186,28 @@ const MapView = ({ children }) => {
   }, [containerRef]);
 
   return (
-    <div style={{ width: '100%', height: '100%' }} ref={containerRef}>
-      <MapSwitcher
-        styles={switcherStyles}
-        selectedId={resolvedStyle ? selectedStyleId : AUTO_MAP_STYLE}
-        onSelect={setSelectedStyleId}
-      />
-      {mapReady && children}
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        backgroundColor: theme.malveon.surface.background,
+      }}
+    >
+      <div
+        ref={containerRef}
+        style={{
+          width: '100%',
+          height: '100%',
+          // Enquanto o estilo e os tiles carregam, mostra só o fundo do tema (sem a "tela bege").
+          opacity: mapReady && !hidden ? 1 : 0,
+          transition: 'opacity 250ms ease-out',
+        }}
+      >
+        {!minimal && (
+          <MapSwitcher styles={styles} selectedId={selectedId} onSelect={setSelectedId} />
+        )}
+        {mapReady && children}
+      </div>
     </div>
   );
 };

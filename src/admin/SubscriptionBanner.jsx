@@ -34,7 +34,8 @@ const writeDismissed = (value) => {
 
 // Aviso discreto na tela principal quando a assinatura do usuário logado
 // vence em breve ou já venceu. Fechar esconde até o dia seguinte (por sessão).
-const SubscriptionBanner = () => {
+// Layout neutro: ocupa 100% da largura do container. Quem usa decide onde fica (`sx` opcional).
+const SubscriptionBanner = ({ sx }) => {
   const t = useAdminTranslation();
   const user = useSelector((state) => state.session.user);
   const today = dayjs().format('YYYY-MM-DD');
@@ -56,7 +57,10 @@ const SubscriptionBanner = () => {
   } else if (dayjs(user.expirationTime).isSame(dayjs(), 'day')) {
     text = t('subscriptionBannerExpiresToday');
   } else {
-    text = t('subscriptionBannerExpiring', { days, date });
+    text =
+      days === 1
+        ? t('admBannerExpiresTomorrow', { date })
+        : t('subscriptionBannerExpiring', { days, date });
   }
 
   const handleClose = () => {
@@ -65,32 +69,17 @@ const SubscriptionBanner = () => {
   };
 
   return (
-    <Box
-      sx={(theme) => ({
-        position: 'fixed',
-        zIndex: 7,
-        pointerEvents: 'none',
-        [theme.breakpoints.up('md')]: {
-          top: theme.spacing(1.5),
-          left: `calc(${theme.dimensions.drawerWidthDesktop} + ${theme.spacing(4.5)})`,
-          maxWidth: 440,
-        },
-        [theme.breakpoints.down('md')]: {
-          top: 72,
-          left: theme.spacing(1),
-          right: theme.spacing(1),
-        },
-      })}
-    >
+    <Box sx={{ width: '100%', minWidth: 0, ...sx }}>
       <Alert
         severity={status === STATUS_EXPIRED ? 'error' : 'warning'}
         variant="filled"
         sx={{
-          pointerEvents: 'auto',
-          borderRadius: 3,
-          boxShadow: '0px 4px 20px rgba(0,0,0,0.3)',
+          borderRadius: (theme) => `${theme.malveon.radius.card}px`,
+          boxShadow: (theme) => theme.malveon.shadow.lg,
           alignItems: 'center',
-          '& .MuiAlert-action': { pt: 0, alignItems: 'center' },
+          flexWrap: { xs: 'wrap', sm: 'nowrap' },
+          '& .MuiAlert-message': { flex: '1 1 160px', minWidth: 0 },
+          '& .MuiAlert-action': { pt: 0, ml: 'auto', alignItems: 'center' },
         }}
         action={
           <>

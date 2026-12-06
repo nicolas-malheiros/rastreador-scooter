@@ -1,0 +1,22 @@
+{
+  "uxStatusMoving": "Em movimento",
+  "uxStatusStopped": "Parada",
+  "uxStatusOffline": "Sem sinal",
+  "uxStatusNoData": "Aguardando primeiro sinal",
+  "uxUnderConstructionTitle": "Em construção",
+  "uxUnderConstructionText": "Esta tela está sendo preparada para a nova versão da Malveon.",
+  "uxNavMap": "Mapa",
+  "uxNavHistory": "Histórico",
+  "uxNavAlerts": "Alertas",
+  "uxNavAccount": "Conta",
+  "uxNavAdmin": "Admin",
+  "uxLoginTagline": "Sua scooter, sempre à vista.",
+  "uxLoginError": "E-mail ou senha incorretos. Confira e tente de novo.",
+  "uxLoginConnectionError": "Não conseguimos conectar. Verifique a internet e tente de novo.",
+  "uxLoginForgot": "Esqueci minha senha",
+  "uxLoginForgotMessage": "Olá! Esqueci a senha da minha conta Malveon.",
+  "uxLoginLanguage": "Idioma",
+  "uxLoginNoAccount": "Ainda não tem conta?",
+  "userEmail": "E-mail",
+  "loginRegister": "Criar conta"
+}

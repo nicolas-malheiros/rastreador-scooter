@@ -44,8 +44,10 @@ import {
   getMonthlyValue,
   getPlanPrice,
   getStatus,
+  planLabel,
   whatsappLink,
 } from './subscription';
+import { WHATSAPP_GREEN } from './plans';
 import useAdminTranslation from './components/useAdminTranslation';
 import StatusChip from './components/StatusChip';
 import PlanFields from './components/PlanFields';
@@ -60,7 +62,7 @@ const formFromClient = (client) => {
   return {
     name: client.name || '',
     phone: client.phone || '',
-    plan: attributes.plan || '',
+    plan: planLabel(client),
     planPrice: attributes.planPrice ?? getPlanPrice(client),
     billingCycle: getBillingCycle(client),
     deviceLimit: client.deviceLimit,
@@ -81,7 +83,14 @@ const Info = ({ label, value }) => (
 );
 
 const SectionCard = ({ title, children }) => (
-  <Card elevation={0} sx={{ borderRadius: 2, border: 1, borderColor: 'divider' }}>
+  <Card
+    elevation={0}
+    sx={{
+      borderRadius: (theme) => `${theme.malveon.radius.card}px`,
+      border: 1,
+      borderColor: 'divider',
+    }}
+  >
     <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {title && (
         <Typography variant="subtitle1" fontWeight={700}>
@@ -199,7 +208,7 @@ const ClientPage = () => {
   const limitReached = devices && limit >= 0 && devices.length >= limit;
 
   return (
-    <PageLayout menu={<SettingsMenu />} breadcrumbs={['settingsTitle', 'adminClient']}>
+    <PageLayout menu={<SettingsMenu />} breadcrumbs={['admTitle', 'adminClient']}>
       {!client ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
           <CircularProgress />
@@ -230,7 +239,7 @@ const ClientPage = () => {
                 gap: 2,
               }}
             >
-              <Info label={t('subscriptionPlan')} value={attributes.plan} />
+              <Info label={t('subscriptionPlan')} value={planLabel(client)} />
               <Info
                 label={t('subscriptionPlanPrice')}
                 value={`${formatBRL(getPlanPrice(client))} / ${t(getBillingCycle(client) === 'yearly' ? 'subscriptionYearly' : 'subscriptionMonthly')}`}
@@ -295,7 +304,7 @@ const ClientPage = () => {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  sx={{ color: '#25D366', borderColor: '#25D366' }}
+                  sx={{ color: WHATSAPP_GREEN, borderColor: WHATSAPP_GREEN }}
                 >
                   {t('subscriptionContact')}
                 </Button>

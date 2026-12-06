@@ -7,17 +7,66 @@ import { formatAddress } from '../util/formatter';
 import { usePreference } from '../util/preferences';
 import fetchOrThrow from '../util/fetchOrThrow';
 
-const AddressValue = ({ latitude, longitude, originalAddress }) => {
+// Endereços já resolvidos, por coordenada arredondada (~11 m), para não repetir o geocode
+// a cada atualização de posição da scooter parada.
+const geocodeCache = new Map();
+const cacheKey = (latitude, longitude) =>
+  `${Number(latitude).toFixed(4)},${Number(longitude).toFixed(4)}`;
+
+const geocode = async (latitude, longitude, signal) => {
+  const key = cacheKey(latitude, longitude);
+  if (geocodeCache.has(key)) return geocodeCache.get(key);
+  const query = new URLSearchParams({ latitude, longitude });
+  const response = await fetchOrThrow(`/api/server/geocode?${query.toString()}`, { signal });
+  const address = (await response.text()).trim();
+  if (address) geocodeCache.set(key, address);
+  return address;
+};
+
+// `autoLoad`: busca o endereço sozinho (sheet da scooter). Sem ele, mantém o link
+// "Mostrar endereço" (tabelas de relatório, para não disparar um geocode por linha).
+const AddressValue = ({ latitude, longitude, originalAddress, autoLoad = false }) => {
   const t = useTranslation();
 
   const addressEnabled = useSelector((state) => state.session.server.geocoderEnabled);
   const coordinateFormat = usePreference('coordinateFormat');
 
   const [address, setAddress] = useState();
+  const [autoState, setAutoState] = useState('idle'); // idle | loading | failed
 
   useEffect(() => {
     setAddress(originalAddress);
   }, [latitude, longitude, originalAddress]);
+
+  useEffect(() => {
+    if (!autoLoad || originalAddress || !addressEnabled || latitude == null || longitude == null) {
+      setAutoState('idle');
+      return undefined;
+    }
+    const cached = geocodeCache.get(cacheKey(latitude, longitude));
+    if (cached) {
+      setAddress(cached);
+      setAutoState('idle');
+      return undefined;
+    }
+    const controller = new AbortController();
+    setAutoState('loading');
+    const timer = setTimeout(() => {
+      geocode(latitude, longitude, controller.signal)
+        .then((value) => {
+          if (controller.signal.aborted) return;
+          setAddress(value || undefined);
+          setAutoState(value ? 'idle' : 'failed');
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setAutoState('failed');
+        });
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [autoLoad, originalAddress, addressEnabled, latitude, longitude]);
 
   const showAddress = useCatch(async (event) => {
     event.preventDefault();
@@ -28,6 +77,10 @@ const AddressValue = ({ latitude, longitude, originalAddress }) => {
 
   if (address) {
     return address;
+  }
+  if (autoLoad) {
+    if (autoState === 'loading') return t('sheetAddressLoading');
+    return formatAddress({ latitude, longitude }, coordinateFormat);
   }
   if (addressEnabled) {
     return (
