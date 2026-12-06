@@ -100,6 +100,8 @@ const MapSwitcher = ({
         element.className = 'maplibregl-ctrl maplibregl-ctrl-group';
         const button = document.createElement('button');
         button.type = 'button';
+        button.title = t('mapLayers');
+        button.setAttribute('aria-label', t('mapLayers'));
         button.className = `maplibregl-ctrl-icon ${classes.button}`;
         button.onclick = () => setInternalAnchorEl(button);
         element.appendChild(button);
@@ -114,7 +116,7 @@ const MapSwitcher = ({
     };
     map.addControl(control, theme.direction === 'rtl' ? 'top-left' : 'top-right');
     return () => map.removeControl(control);
-  }, [theme.direction, classes.button, external]);
+  }, [theme.direction, classes.button, external, t]);
 
   return (
     <Menu

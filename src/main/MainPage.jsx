@@ -70,14 +70,16 @@ const MainPage = () => {
   const [sheetReportedHeight, setSheetReportedHeight] = useState(0);
   const sheetHeight = desktop || !selectedId ? 0 : sheetReportedHeight;
 
-  // Topo do celular: busca, fileira de avatares e aviso de assinatura (medido para o padding).
+  // Topo do mapa: busca (4+), fileira de avatares (2+) e, no celular, o aviso de assinatura.
+  // No desktop fica à direita da coluna, sem cobrir o painel. Medido para o padding do mapa.
+  const showDesktopTopBar = desktop && (showSearch || deviceCount >= 2);
   const topBarRef = useRef(null);
-  const topBarHeight = useElementHeight(topBarRef, { enabled: !desktop });
+  const topBarHeight = useElementHeight(topBarRef, { enabled: !desktop || showDesktopTopBar });
 
   const padding = useMemo(
     () =>
       desktop
-        ? { top: 0, right: 0, bottom: 0, left: DESKTOP_PADDING_LEFT }
+        ? { top: topBarHeight, right: 0, bottom: 0, left: DESKTOP_PADDING_LEFT }
         : { top: topBarHeight, right: 0, bottom: sheetHeight, left: 0 },
     [desktop, topBarHeight, sheetHeight],
   );
@@ -85,6 +87,9 @@ const MainPage = () => {
   const hideControls = !desktop && sheetHeight > window.innerHeight * CONTROLS_MAX_SHEET_RATIO;
 
   const search = showSearch && <MainToolbar keyword={keyword} setKeyword={setKeyword} />;
+  const avatarRow = deviceCount >= 2 && (
+    <AvatarRow devices={filteredDevices} selectedId={selectedId} now={now} onSelect={onSelect} />
+  );
 
   return (
     <Box sx={{ position: 'relative', height: '100%', overflow: 'hidden' }}>
@@ -118,17 +123,31 @@ const MainPage = () => {
           }}
         >
           {search}
-          {deviceCount >= 2 && (
-            <AvatarRow
-              devices={filteredDevices}
-              selectedId={selectedId}
-              now={now}
-              onSelect={onSelect}
-            />
-          )}
+          {avatarRow}
           <Box sx={bannerSlotSx}>
             <SubscriptionBanner />
           </Box>
+        </Box>
+      )}
+
+      {showDesktopTopBar && (
+        <Box
+          ref={topBarRef}
+          sx={{
+            position: 'absolute',
+            top: 0,
+            left: DESKTOP_PADDING_LEFT - PANEL_MARGIN,
+            right: 0,
+            zIndex: 6,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 1,
+            p: `${PANEL_MARGIN}px`,
+            pointerEvents: 'none',
+          }}
+        >
+          {search && <Box sx={{ maxWidth: 360 }}>{search}</Box>}
+          {avatarRow}
         </Box>
       )}
 
@@ -184,7 +203,6 @@ const MainPage = () => {
                   >
                     {t('homeMyScooters')}
                   </Typography>
-                  {search}
                 </Box>
                 <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
                   <DeviceList devices={filteredDevices} />
