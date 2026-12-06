@@ -38,7 +38,7 @@ import { ListCard, ListRow } from './components/ListCard';
 import ProfileDialog from './components/ProfileDialog';
 import PasswordDialog from './components/PasswordDialog';
 import saveUser from './saveUser';
-import useLogout from './useLogout';
+import useLogout from '../common/util/useLogout';
 
 const themeValue = (darkMode) => {
   if (darkMode === true) return 'dark';
