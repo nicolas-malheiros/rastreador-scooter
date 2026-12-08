@@ -2,18 +2,12 @@ import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import {
   Box,
-  Button,
   ButtonBase,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
   ListItemIcon,
   ListItemText,
   Menu,
   MenuItem,
-  TextField,
   Typography,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
@@ -21,20 +15,12 @@ import LockIcon from '@mui/icons-material/Lock';
 import LockOpenIcon from '@mui/icons-material/LockOpen';
 import ShareIcon from '@mui/icons-material/Share';
 import DirectionsIcon from '@mui/icons-material/Directions';
-import LinkIcon from '@mui/icons-material/Link';
 import MapIcon from '@mui/icons-material/Map';
 import NavigationIcon from '@mui/icons-material/Navigation';
 import { useTranslation } from '../../common/components/LocalizationProvider';
 import { useAttributePreference } from '../../common/util/preferences';
-import {
-  copyToClipboard,
-  createServerShareLink,
-  googleDirectionsLink,
-  googleMapsLink,
-  hasValue,
-  shareOrCopy,
-  wazeLink,
-} from './vehicleUtils';
+import { googleDirectionsLink, hasValue, wazeLink } from './vehicleUtils';
+import ShareDialog from './ShareDialog';
 
 // Botão grande (≥ 72px) com ícone em círculo e rótulo.
 const BigAction = ({ icon: Icon, label, color, onClick, disabled, busy, ...props }) => {
@@ -85,7 +71,7 @@ export const LockUnavailableNote = () => {
   );
 };
 
-// 3 botões grandes: Bloquear/Desbloquear, Como chegar, Compartilhar.
+// Botões grandes: Bloquear/Desbloquear, Como chegar, Compartilhar.
 const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNotify }) => {
   const t = useTranslation();
   const { malveon } = useTheme();
@@ -95,64 +81,15 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
   const navigationAppLink = useAttributePreference('navigationAppLink');
   const navigationAppTitle = useAttributePreference('navigationAppTitle');
 
-  const [shareAnchor, setShareAnchor] = useState(null);
   const [directionsAnchor, setDirectionsAnchor] = useState(null);
   const [lockAnchor, setLockAnchor] = useState(null);
-  const [sharing, setSharing] = useState(false);
-  const [manualLink, setManualLink] = useState(null);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const hasLocation =
     Boolean(position) && hasValue(position.latitude) && hasValue(position.longitude);
   const serverShareAllowed = !shareDisabled && !temporaryUser;
   const blocked = position?.attributes?.blocked;
   const showLock = !engine.hidden && (engine.loading || engine.supported);
-
-  const share = async (live) => {
-    setShareAnchor(null);
-    setSharing(true);
-    try {
-      let url = null;
-      if (live) {
-        try {
-          url = await createServerShareLink(deviceId);
-        } catch (error) {
-          // Link ao vivo indisponível: avisa e segue com a localização atual, se houver.
-          if (error?.code !== 'conflict' || !hasLocation) throw error;
-          onNotify(t('sheetLiveShareUnavailable'), 'info');
-        }
-      }
-      if (!url && hasLocation) {
-        url = googleMapsLink(position.latitude, position.longitude);
-      }
-      if (!url) throw new Error('no-url');
-      const result = await shareOrCopy({
-        title: deviceName,
-        text: `${t('vehicleShareText')} ${deviceName}:`,
-        url,
-      });
-      if (result === 'copied') onNotify(t('vehicleLinkCopied'), 'success');
-      // Sem permissão para compartilhar/copiar automaticamente: mostra o link para copiar.
-      if (result === 'failed') setManualLink(url);
-    } catch {
-      onNotify(t('vehicleShareError'), 'error');
-    } finally {
-      setSharing(false);
-    }
-  };
-
-  const handleShareClick = (event) => {
-    if (serverShareAllowed) {
-      setShareAnchor(event.currentTarget);
-    } else {
-      share(false);
-    }
-  };
-
-  const copyManualLink = async () => {
-    const copied = await copyToClipboard(manualLink);
-    onNotify(t(copied ? 'vehicleLinkCopied' : 'vehicleShareError'), copied ? 'success' : 'error');
-    if (copied) setManualLink(null);
-  };
 
   const openExternal = (url) => {
     setDirectionsAnchor(null);
@@ -203,9 +140,9 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
         <BigAction
           icon={ShareIcon}
           label={t('vehicleShare')}
-          onClick={handleShareClick}
-          disabled={sharing || (!hasLocation && !serverShareAllowed)}
-          busy={sharing}
+          onClick={() => setShareOpen(true)}
+          disabled={!hasLocation && !serverShareAllowed}
+          aria-haspopup="dialog"
         />
       </Box>
 
@@ -239,32 +176,6 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
           </ListItemIcon>
           <ListItemText primary={t('vehicleUnlock')} />
         </MenuItem>
-      </Menu>
-
-      <Menu
-        anchorEl={shareAnchor}
-        open={Boolean(shareAnchor)}
-        onClose={() => setShareAnchor(null)}
-        slotProps={{
-          paper: {
-            sx: { borderRadius: `${malveon.radius.control}px`, maxWidth: 'calc(100vw - 32px)' },
-          },
-        }}
-      >
-        <MenuItem onClick={() => share(true)} sx={{ minHeight: 48, whiteSpace: 'normal' }}>
-          <ListItemIcon>
-            <LinkIcon fontSize="small" />
-          </ListItemIcon>
-          <ListItemText primary={t('vehicleShareLive')} secondary={t('vehicleShareLiveHint')} />
-        </MenuItem>
-        {hasLocation && (
-          <MenuItem onClick={() => share(false)} sx={{ minHeight: 48 }}>
-            <ListItemIcon>
-              <MapIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText primary={t('vehicleShareCurrent')} />
-          </MenuItem>
-        )}
       </Menu>
 
       {hasLocation && (
@@ -314,47 +225,15 @@ const VehicleActions = ({ deviceId, deviceName, position, engine, onLock, onNoti
         </Menu>
       )}
 
-      <Dialog
-        open={Boolean(manualLink)}
-        onClose={() => setManualLink(null)}
-        fullWidth
-        maxWidth="xs"
-        slotProps={{
-          paper: {
-            sx: { borderRadius: `${malveon.radius.card}px`, m: 2, width: 'calc(100% - 32px)' },
-          },
-        }}
-      >
-        <DialogTitle sx={{ fontWeight: 700 }}>{t('vehicleShare')}</DialogTitle>
-        <DialogContent>
-          <TextField
-            fullWidth
-            value={manualLink || ''}
-            label={t('sharedLink')}
-            onFocus={(event) => event.target.select()}
-            slotProps={{ input: { readOnly: true } }}
-            sx={{ mt: 1 }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3, gap: 1 }}>
-          <Button
-            onClick={() => setManualLink(null)}
-            variant="outlined"
-            color="inherit"
-            sx={{ minHeight: 48, flex: 1 }}
-          >
-            {t('sharedCancel')}
-          </Button>
-          <Button
-            onClick={copyManualLink}
-            variant="contained"
-            disableElevation
-            sx={{ minHeight: 48, flex: 1, fontWeight: 700 }}
-          >
-            {t('sharedCopy')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <ShareDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        deviceId={deviceId}
+        deviceName={deviceName}
+        position={hasLocation ? position : null}
+        liveAllowed={serverShareAllowed}
+        onNotify={onNotify}
+      />
     </>
   );
 };

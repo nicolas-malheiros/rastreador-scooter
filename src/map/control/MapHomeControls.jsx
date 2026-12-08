@@ -1,14 +1,13 @@
-import { useState } from 'react';
 import { Box, Fab, Snackbar, Tooltip, Zoom } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined';
+import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
+import WrongLocationOutlinedIcon from '@mui/icons-material/WrongLocationOutlined';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import CenterFocusStrongOutlinedIcon from '@mui/icons-material/CenterFocusStrongOutlined';
 import { useTranslation } from '../../common/components/LocalizationProvider';
-import useMapStyleSelection from '../core/useMapStyleSelection';
-import MapSwitcher from './MapSwitcher';
 
-// Os únicos controles do mapa do cliente: camadas, minha localização e centralizar na scooter.
+// Os únicos controles do mapa do cliente: mostrar/ocultar lugares (se houver), minha localização
+// e centralizar na scooter.
 // `bottom`: área coberta embaixo (sheet), para os botões ficarem logo acima dela.
 const MapHomeControls = ({
   bottom = 0,
@@ -18,14 +17,13 @@ const MapHomeControls = ({
   onLocate,
   locationError,
   onLocationErrorClose,
+  hasPlaces,
+  showPlaces,
+  onTogglePlaces,
 }) => {
   const theme = useTheme();
   const t = useTranslation();
   const { malveon } = theme;
-
-  const [layersAnchorEl, setLayersAnchorEl] = useState(null);
-
-  const { styles, selectedId, setSelectedId } = useMapStyleSelection();
 
   const fabSx = {
     width: malveon.spacing.buttonHeightMobile,
@@ -37,12 +35,17 @@ const MapHomeControls = ({
   };
 
   const buttons = [
-    {
-      key: 'layers',
-      title: t('mapLayers'),
-      icon: <LayersOutlinedIcon />,
-      onClick: (event) => setLayersAnchorEl(event.currentTarget),
-    },
+    ...(hasPlaces
+      ? [
+          {
+            key: 'places',
+            title: t(showPlaces ? 'mapHidePlaces' : 'mapShowPlaces'),
+            icon: showPlaces ? <PlaceOutlinedIcon /> : <WrongLocationOutlinedIcon />,
+            onClick: onTogglePlaces,
+            pressed: showPlaces,
+          },
+        ]
+      : []),
     { key: 'locate', title: t('mapMyLocation'), icon: <MyLocationIcon />, onClick: onLocate },
     ...(canCenter
       ? [
@@ -75,7 +78,13 @@ const MapHomeControls = ({
           <Zoom key={button.key} in={!hidden} unmountOnExit>
             <Box sx={{ pointerEvents: 'auto' }}>
               <Tooltip title={button.title} placement="left">
-                <Fab size="medium" aria-label={button.title} onClick={button.onClick} sx={fabSx}>
+                <Fab
+                  size="medium"
+                  aria-label={button.title}
+                  aria-pressed={button.pressed}
+                  onClick={button.onClick}
+                  sx={fabSx}
+                >
                   {button.icon}
                 </Fab>
               </Tooltip>
@@ -83,13 +92,6 @@ const MapHomeControls = ({
           </Zoom>
         ))}
       </Box>
-      <MapSwitcher
-        styles={styles}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        anchorEl={layersAnchorEl}
-        onClose={() => setLayersAnchorEl(null)}
-      />
       <Snackbar
         open={locationError}
         autoHideDuration={4000}

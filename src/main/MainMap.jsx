@@ -19,10 +19,11 @@ import { getVehicleStatus } from '../common/util/vehicleStatus';
 import MapUserLocation from '../map/main/MapUserLocation';
 import useUserLocation from '../map/main/useUserLocation';
 import useNow from './home/useNow';
+import usePersistedState from '../common/util/usePersistedState';
 
 const NO_PADDING = { top: 0, right: 0, bottom: 0, left: 0 };
 
-// Mapa da home: tela cheia, marcadores avatar, câmera inteligente e só 3 botões.
+// Mapa da home: tela cheia, marcadores avatar, câmera inteligente e poucos botões.
 // `padding`: área coberta pelo sheet/painel/fileira. `hidden`: mantém só o fundo do tema.
 const MainMap = ({ positions, padding = NO_PADDING, hidden, hideControls }) => {
   const dispatch = useDispatch();
@@ -30,6 +31,10 @@ const MainMap = ({ positions, padding = NO_PADDING, hidden, hideControls }) => {
   const devices = useSelector((state) => state.devices.items);
   const selectedId = useSelector((state) => state.devices.selectedId);
   const now = useNow();
+  const hasPlaces = useSelector((state) =>
+    Object.values(state.geofences.items).some((geofence) => !geofence.attributes?.hide),
+  );
+  const [showPlaces, setShowPlaces] = usePersistedState('mapShowPlaces', true);
 
   const [cameraReady, setCameraReady] = useState(false);
   const onCameraReady = useCallback(() => setCameraReady(true), []);
@@ -79,7 +84,7 @@ const MainMap = ({ positions, padding = NO_PADDING, hidden, hideControls }) => {
     <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
       <MapView minimal hidden={hidden || !cameraReady}>
         <MapOverlay />
-        <MapGeofence />
+        {showPlaces && <MapGeofence />}
         <MapAccuracy positions={visiblePositions} />
         <MapLiveRoutes deviceIds={visiblePositions.map((position) => position.deviceId)} />
         <PoiMap />
@@ -106,6 +111,9 @@ const MainMap = ({ positions, padding = NO_PADDING, hidden, hideControls }) => {
           onLocate={locate}
           locationError={locationError}
           onLocationErrorClose={() => setLocationError(false)}
+          hasPlaces={hasPlaces}
+          showPlaces={showPlaces}
+          onTogglePlaces={() => setShowPlaces(!showPlaces)}
         />
       )}
     </Box>

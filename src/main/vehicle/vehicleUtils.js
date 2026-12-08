@@ -100,21 +100,36 @@ export const shareOrCopy = async ({ title, text, url }) => {
 };
 
 // Traccar 6 responde JSON {"token","expiration"}; versões antigas, o token em texto puro.
-export const parseShareToken = (body) => {
+export const parseShareResponse = (body) => {
   const text = (body || '').trim();
   if (text.startsWith('{')) {
     try {
-      const token = JSON.parse(text)?.token;
-      return typeof token === 'string' ? token.trim() : '';
+      const { token, expiration } = JSON.parse(text) || {};
+      return {
+        token: typeof token === 'string' ? token.trim() : '',
+        expiration: expiration || null,
+      };
     } catch {
-      return '';
+      return { token: '', expiration: null };
     }
   }
-  return text.replace(/^"|"$/g, '');
+  return { token: text.replace(/^"|"$/g, ''), expiration: null };
+};
+
+const shareUrl = (token) => `${window.location.origin}/?token=${encodeURIComponent(token)}`;
+
+// Link ao vivo que já existe para esta scooter (Traccar 6: GET /api/share/device?deviceId=).
+// Retorna { url, expiration } ou null quando não há link ativo (ou o servidor não suporta).
+export const fetchServerShareLink = async (deviceId) => {
+  const response = await fetch(`/api/share/device?${new URLSearchParams({ deviceId })}`);
+  if (!response.ok) return null;
+  const { token, expiration } = parseShareResponse(await response.text());
+  return token ? { url: shareUrl(token), expiration } : null;
 };
 
 // Cria um link temporário de acompanhamento ao vivo no servidor Traccar.
 // Versões novas usam /api/share/device; versões antigas /api/devices/share.
+// Retorna { url, expiration }.
 export const createServerShareLink = async (deviceId, hours = 24) => {
   const expiration = dayjs().add(hours, 'hour').toISOString();
   const endpoints = ['/api/share/device', '/api/devices/share'];
@@ -124,11 +139,14 @@ export const createServerShareLink = async (deviceId, hours = 24) => {
       body: new URLSearchParams({ deviceId, expiration }),
     });
     if (response.ok) {
-      const token = parseShareToken(await response.text());
-      if (token) return `${window.location.origin}/?token=${encodeURIComponent(token)}`;
+      const parsed = parseShareResponse(await response.text());
+      if (parsed.token) {
+        return { url: shareUrl(parsed.token), expiration: parsed.expiration || expiration };
+      }
     } else if (response.status === 409) {
-      // Traccar 6 cria um usuário temporário por usuário + scooter no 1º link e responde 409
-      // nos seguintes: o link ao vivo não pode ser gerado de novo por aqui.
+      // Já existe um link ativo (um por usuário + scooter): devolve o existente.
+      const existing = await fetchServerShareLink(deviceId);
+      if (existing) return existing;
       const error = new Error('share-conflict');
       error.code = 'conflict';
       throw error;
@@ -138,3 +156,11 @@ export const createServerShareLink = async (deviceId, hours = 24) => {
   }
   return null;
 };
+
+// Encerra o link ao vivo: quem tinha o link perde o acesso na hora.
+export const revokeServerShareLink = async (deviceId) => {
+  const response = await fetch(`/api/share/device/${deviceId}`, { method: 'DELETE' });
+  if (!response.ok && response.status !== 404) throw new Error(await response.text());
+};
+
+export const whatsappLink = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
